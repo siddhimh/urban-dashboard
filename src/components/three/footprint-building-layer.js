@@ -6,6 +6,7 @@ import {
   SPATIAL_HOVER,
   SPATIAL_SELECT,
 } from "../../utils/spatial-colors";
+import { useScenarioStore } from "./scenario-store";
 
 // Phase 2 sizing: matches SpatialBuildingLayer so a record looks the
 // same height whether it's still on the box renderer or has been
@@ -122,6 +123,65 @@ function pickPrimaryRings(geometry) {
   return null;
 }
 
+// Procedural facade shader — the visual distance between "grey slab"
+// and "small building". Injected into the merged mesh's material:
+// walls get a punched window grid (one row per storey, recessed-glass
+// tint), roofs a distinct darker tone. Pattern is computed from
+// OBJECT-space position, so it sticks to the buildings at any model
+// scale, costs no textures, and multiplies over the per-vertex data-
+// layer colors rather than replacing them.
+function makeFacadeMaterial(heightPerFloor) {
+  const m = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.6,
+    metalness: 0.15,
+  });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nvarying vec3 vObjPos;\nvarying vec3 vObjNormal;"
+      )
+      .replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nvObjPos = position;\nvObjNormal = normal;"
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nvarying vec3 vObjPos;\nvarying vec3 vObjNormal;"
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        {
+          vec3 fN = normalize(vObjNormal);
+          if (fN.y < 0.5) {
+            // Wall: window columns along the facade, one row per storey.
+            vec3 tang = normalize(cross(vec3(0.0, 1.0, 0.0), fN));
+            float h = dot(vObjPos, tang);
+            float row = fract(vObjPos.y / ${heightPerFloor.toFixed(4)});
+            float col = fract(h / 0.045);
+            float win =
+              step(0.3, row) * step(row, 0.78) *
+              step(0.24, col) * step(col, 0.78);
+            diffuseColor.rgb = mix(
+              diffuseColor.rgb,
+              diffuseColor.rgb * vec3(0.3, 0.35, 0.46),
+              win * 0.85
+            );
+          } else {
+            // Roof: darker, slightly desaturated — reads as a surface,
+            // not a continuation of the wall.
+            float g = dot(diffuseColor.rgb, vec3(0.333));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(g), 0.25) * 0.82;
+          }
+        }`
+      );
+  };
+  return m;
+}
+
 function FootprintBuildingLayer({
   entries = [],
   project,
@@ -132,6 +192,8 @@ function FootprintBuildingLayer({
   layerMode = "neutral",
   normalizer = null,
   clusterIds = null,
+  highlightIds = null,
+  preservedIds = null,
   heightPerFloor = HEIGHT_PER_FLOOR,
   minHeight = MIN_HEIGHT,
   footprintScale = FOOTPRINT_SCALE,
@@ -224,6 +286,13 @@ function FootprintBuildingLayer({
     merged.computeVertexNormals();
     merged.computeBoundingSphere();
 
+    // Pristine Y values, so height reductions can squash a building's
+    // vertex range in place (y = origY × factor) and restore it exactly
+    // — no re-extrude, no drift, instant under the hand.
+    const posArr = merged.attributes.position;
+    const origPosY = new Float32Array(posArr.count);
+    for (let v = 0; v < posArr.count; v++) origPosY[v] = posArr.getY(v);
+
     // Per-entry vertex ranges, used for selection-highlight overlay.
     const ranges = new Array(geoms.length);
     let cursor = 0;
@@ -243,8 +312,53 @@ function FootprintBuildingLayer({
       ranges,
       anchorByEntryIndex,
       heightByEntryIndex,
+      origPosY,
     };
   }, [entries, project, heightPerFloor, minHeight, footprintScale]);
+
+  // Height REDUCTIONS collapse the actual mass (the scenario ghost
+  // layer keeps a translucent imprint of the original). Additions are
+  // untouched here — the ghost layer's taller proposed mass encloses
+  // the original. Squashing mutates the merged position buffer in
+  // place per building range, so a hand pushing a roof down sees the
+  // building drop the same frame.
+  const proposals = useScenarioStore();
+  const squashApplied = useRef(new Map()); // entryIndex -> factor
+  useEffect(() => {
+    squashApplied.current = new Map();
+  }, [built]);
+  useEffect(() => {
+    if (!built) return;
+    const posAttr = built.merged.attributes.position;
+    const origY = built.origPosY;
+    let dirty = false;
+    for (let i = 0; i < built.idByEntryIndex.length; i++) {
+      const id = built.idByEntryIndex[i];
+      const origHeight = built.heightByEntryIndex[i];
+      const prop = proposals.get(id);
+      const origFloors = Math.max(
+        1,
+        +built.recordByEntryIndex[i].numfloors || 1
+      );
+      let factor = 1;
+      if (prop && prop.proposedFloors < origFloors) {
+        const propHeight = Math.max(
+          minHeight,
+          prop.proposedFloors * heightPerFloor
+        );
+        factor = propHeight / origHeight;
+      }
+      const applied = squashApplied.current.get(i) ?? 1;
+      if (Math.abs(factor - applied) < 1e-6) continue;
+      const range = built.ranges[i];
+      for (let v = range.start; v < range.end; v++) {
+        posAttr.setY(v, origY[v] * factor);
+      }
+      squashApplied.current.set(i, factor);
+      dirty = true;
+    }
+    if (dirty) posAttr.needsUpdate = true;
+  }, [built, proposals, heightPerFloor, minHeight]);
 
   // Per-vertex coloring -- rebuild only when the relevant inputs
   // change. Independently of merged-geometry construction so layer
@@ -272,7 +386,10 @@ function FootprintBuildingLayer({
       resolveBuildingColor(record, id, null, null, hashId, tmp, {
         layerMode,
         normalizer,
+        hasCluster: !!clusterIds,
         inCluster: clusterIds ? clusterIds.has(id) : false,
+        highlightSet: highlightIds,
+        preservedSet: preservedIds,
       });
 
       for (let v = range.start; v < range.end; v++) {
@@ -285,7 +402,7 @@ function FootprintBuildingLayer({
       }
     }
     colorAttr.needsUpdate = true;
-  }, [built, layerMode, normalizer, clusterIds]);
+  }, [built, layerMode, normalizer, clusterIds, highlightIds, preservedIds]);
 
   // Dispose merged geometry on unmount / rebuild.
   useEffect(() => {
@@ -293,6 +410,12 @@ function FootprintBuildingLayer({
       built?.merged?.dispose();
     };
   }, [built]);
+
+  const facadeMaterial = useMemo(
+    () => makeFacadeMaterial(heightPerFloor),
+    [heightPerFloor]
+  );
+  useEffect(() => () => facadeMaterial.dispose(), [facadeMaterial]);
 
   // Selection-highlight: a sibling geometry for just the selected
   // building, with an emissive cyan material so it pops out of the
@@ -356,19 +479,14 @@ function FootprintBuildingLayer({
       <mesh
         ref={meshRef}
         geometry={built.merged}
+        material={facadeMaterial}
         castShadow
         receiveShadow
         onPointerMove={handlePointerMove}
         onPointerOut={handlePointerOut}
         onPointerDown={handleSelect}
         onClick={handleSelect}
-      >
-        <meshStandardMaterial
-          vertexColors
-          roughness={0.6}
-          metalness={0.15}
-        />
-      </mesh>
+      />
 
       {selectionGeom && (
         <mesh geometry={selectionGeom} renderOrder={2}>

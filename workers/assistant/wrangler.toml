@@ -1,0 +1,13 @@
+name = "spatial-futures-assistant"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Per-IP rate limit: 20 requests / 60 s. The key is the caller IP
+# (set in worker.js). Uses the Workers rate-limiting binding.
+[[unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
+# Secret (never in this file): npx wrangler secret put GEMINI_KEY

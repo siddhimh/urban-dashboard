@@ -117,6 +117,41 @@ export function createProjection(extent, options = {}) {
   };
 }
 
+// Mean Earth meters per degree of latitude. Longitude is corrected by
+// cos(centerLat) below.
+export const METERS_PER_DEGREE_LAT = 111320;
+
+// Build a 1:1 REAL-METER projection: (lng, lat) -> { x, z } in meters
+// relative to the extent centroid. Unlike createProjection (which fits
+// the extent into a fixed worldSize and therefore distorts the ratio of
+// footprint width to building height), this keeps true proportions --
+// essential for human-scale "walk the street" mode where a 45 m tower
+// must read tall next to a 1.7 m viewer and footprints must line up with
+// the actual block they sit on. The returned function carries the
+// extent's real width/depth in meters for sizing the ground + grid.
+export function createMeterProjection(extent) {
+  if (!extent) {
+    const id = () => ({ x: 0, z: 0 });
+    id.metersWidth = 0;
+    id.metersDepth = 0;
+    return id;
+  }
+  const { minLng, maxLng, minLat, maxLat, centerLng, centerLat } = extent;
+  const cosLat = Math.cos((centerLat * Math.PI) / 180);
+  const mPerDegLng = METERS_PER_DEGREE_LAT * cosLat;
+
+  const project = function project(lng, lat) {
+    return {
+      x: (lng - centerLng) * mPerDegLng,
+      // Negate so north sits at -z, matching createProjection.
+      z: -(lat - centerLat) * METERS_PER_DEGREE_LAT,
+    };
+  };
+  project.metersWidth = (maxLng - minLng) * mPerDegLng;
+  project.metersDepth = (maxLat - minLat) * METERS_PER_DEGREE_LAT;
+  return project;
+}
+
 // Convenience: build a projector from raw data in one call.
 //   const project = projectorFromData(filteredData, { worldSize: 300 });
 export function projectorFromData(data, options = {}) {

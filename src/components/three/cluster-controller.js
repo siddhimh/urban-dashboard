@@ -258,10 +258,10 @@ export function ClusterLabel({ cluster, detailed = false }) {
     <Text
       position={[cluster.center[0], detailed ? 0.85 : 0.6, cluster.center[1]]}
       fontSize={detailed ? 0.14 : 0.18}
-      color="#caffec"
+      color="#111827"
       anchorX="center"
       anchorY="middle"
-      outlineColor="#0a1d18"
+      outlineColor="#ffffff"
       outlineWidth={0.012}
       maxWidth={2.2}
       lineHeight={1.15}

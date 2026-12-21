@@ -38,7 +38,7 @@ function ClusterSummaryPanel({
       <div className="spatial-selection-title">
         <span
           className="spatial-selection-dot"
-          style={{ background: "#9af7c0" }}
+          style={{ background: "#a78bfa" }}
         />
         <h3>{s.count.toLocaleString()} buildings in radius</h3>
       </div>

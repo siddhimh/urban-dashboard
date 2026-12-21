@@ -1,12 +1,94 @@
+/* ==================================================================
+ * Ask the City — UI theme v2 ("portfolio" re-skin, 2026-08-03)
+ *
+ * Design language borrowed from siddhimh.github.io/portfolio-website:
+ *   - paper-white surfaces, near-black ink, warm grays (Tailwind gray scale)
+ *   - thick 2px black borders, rounded-xl (12/16px) corners
+ *   - extrabold, letter-spaced headings over a solid black underline bar
+ *   - buttons invert on hover (white → black) with a small lift/scale
+ *   - hard layered shadows, backdrop-blurred white chrome
+ *   - one accent only: purple #c084fc / #7c3aed, used sparingly
+ *   - typewriter blink cursor on the landing hero
+ *
+ * Layout anchors (positions, sizes, z-indexes) are unchanged from v1 —
+ * only the visual skin moved.
+ * ================================================================== */
+
+:root {
+  --paper: #ffffff;
+  --paper-dim: #f4f5f9;
+  --ink: #000000;
+  --ink-900: #111827;
+  --ink-800: #1f2937;
+  --ink-700: #374151;
+  --ink-600: #4b5563;
+  --gray-500: #6b7280;
+  --gray-400: #9ca3af;
+  --gray-300: #d1d5db;
+  --gray-200: #e5e7eb;
+  --gray-100: #f3f4f6;
+  --accent: #0f766e; /* muted teal — the studio's single accent */
+  --accent-soft: #14b8a6;
+  --danger: #dc2626;
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  --border: 2px solid var(--ink);
+  --radius: 12px;
+  --radius-lg: 16px;
+}
+
+/* Portfolio scrollbar: black thumb on a light track. */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--ink);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #333333;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes activity-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ─── Shell ─── */
+
 .spatial-shell {
   width: 100vw;
   height: 100vh;
-  background: #030711;
-  color: #e8f7ff;
+  background: var(--paper);
+  color: var(--ink-900);
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
+
+/* ─── Toolbar ─── */
 
 .spatial-toolbar {
   min-height: 76px;
@@ -15,8 +97,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  background: rgba(3, 7, 17, 0.96);
-  border-bottom: 1px solid rgba(57, 213, 255, 0.18);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(6px);
+  border-bottom: var(--border);
   z-index: 10;
 }
 
@@ -42,7 +125,7 @@
   font-size: 9px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #6f8795;
+  color: var(--gray-400);
   font-weight: 700;
 }
 
@@ -50,20 +133,29 @@
   font-size: 10px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #39d5ff;
+  color: var(--gray-500);
   font-weight: 700;
 }
 
 .spatial-toolbar h2 {
   margin: 2px 0;
   font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.025em;
+  color: var(--ink-900);
 }
 
 .spatial-toolbar p {
   margin: 0;
   font-size: 12px;
-  color: #8da3b5;
+  color: var(--ink-600);
 }
+
+.spatial-toolbar p strong {
+  color: var(--ink);
+}
+
+/* ─── Tab / chip buttons: white with black border, invert on hover ─── */
 
 .spatial-scale-tabs {
   display: flex;
@@ -71,87 +163,74 @@
 }
 
 .spatial-scale-tabs button {
-  border: 1px solid rgba(57, 213, 255, 0.25);
-  background: rgba(255, 255, 255, 0.045);
-  color: #9fb7c8;
-  padding: 8px 12px;
-  border-radius: 999px;
+  border: var(--border);
+  background: var(--paper);
+  color: var(--ink-800);
+  padding: 8px 14px;
+  border-radius: 10px;
   font-size: 12px;
   text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
   cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.spatial-scale-tabs button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
 .spatial-scale-tabs button.active {
-  background: rgba(57, 213, 255, 0.16);
-  color: #e8f7ff;
-  border-color: rgba(57, 213, 255, 0.62);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .spatial-scale-tabs button:disabled {
-  opacity: 0.4;
+  opacity: 0.35;
   cursor: not-allowed;
 }
+
+/* ─── Floating primary actions ─── */
 
 .spatial-enter-scale-btn,
 .spatial-return-tabletop-btn {
   position: absolute;
-  bottom: 22px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 12px 26px;
+  padding: 13px 30px;
   border-radius: 999px;
-  border: 1px solid rgba(57, 213, 255, 0.7);
-  background: linear-gradient(
-    135deg,
-    rgba(57, 213, 255, 0.28),
-    rgba(57, 213, 255, 0.08)
-  );
-  color: #e8f7ff;
+  border: var(--border);
+  background: var(--ink);
+  color: var(--paper);
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  font-weight: 800;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
-  z-index: 9;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45),
-    0 0 24px rgba(57, 213, 255, 0.18);
-  transition: transform 140ms ease, box-shadow 140ms ease,
-    background 140ms ease;
+  box-shadow: var(--shadow-2xl);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 8;
 }
 
 .spatial-enter-scale-btn:hover,
 .spatial-return-tabletop-btn:hover {
-  transform: translate(-50%, -2px);
-  background: linear-gradient(
-    135deg,
-    rgba(57, 213, 255, 0.38),
-    rgba(57, 213, 255, 0.14)
-  );
-}
-
-.spatial-return-tabletop-btn {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 186, 0, 0.22),
-    rgba(255, 186, 0, 0.06)
-  );
-  border-color: rgba(255, 186, 0, 0.6);
-  color: #ffe6a8;
-}
-
-.spatial-return-tabletop-btn:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 186, 0, 0.32),
-    rgba(255, 186, 0, 0.1)
-  );
+  background: var(--paper);
+  color: var(--ink);
+  transform: translateX(-50%) translateY(-2px) scale(1.03);
 }
 
 .spatial-canvas-wrap {
   position: relative;
   flex: 1;
   min-height: 0;
+  background: var(--paper-dim);
 }
+
+/* ─── Corner info cards (instructions, legend) ─── */
 
 .spatial-instructions {
   position: absolute;
@@ -161,17 +240,20 @@
   flex-direction: column;
   gap: 4px;
   padding: 12px 14px;
-  border-radius: 14px;
-  background: rgba(5, 12, 24, 0.78);
-  border: 1px solid rgba(57, 213, 255, 0.18);
-  color: #a9bdca;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.92);
+  border: var(--border);
+  color: var(--ink-600);
   font-size: 12px;
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-lg);
   z-index: 5;
 }
 
 .spatial-instructions strong {
-  color: #e8f7ff;
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
 .spatial-layer-legend {
@@ -180,12 +262,13 @@
   top: 18px;
   width: 230px;
   padding: 12px 14px;
-  border-radius: 14px;
-  background: rgba(5, 12, 24, 0.84);
-  border: 1px solid rgba(57, 213, 255, 0.22);
-  color: #c8dde9;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.92);
+  border: var(--border);
+  color: var(--ink-700);
   font-size: 11px;
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-lg);
   z-index: 6;
 }
 
@@ -199,15 +282,15 @@
 
 .spatial-layer-legend-label > span:first-child {
   font-size: 12px;
-  color: #e8f7ff;
-  font-weight: 700;
+  color: var(--ink);
+  font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .spatial-layer-legend-unit {
   font-size: 9px;
-  color: #7f93a3;
+  color: var(--gray-400);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -215,23 +298,26 @@
 .spatial-layer-legend-ramp {
   height: 10px;
   border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--ink);
   margin-bottom: 6px;
 }
 
 .spatial-layer-legend-range {
   display: flex;
   justify-content: space-between;
-  color: #9fb7c8;
+  color: var(--ink-600);
   font-size: 11px;
+  font-weight: 600;
 }
 
 .spatial-layer-legend-note {
   margin-top: 6px;
-  color: #6f8795;
+  color: var(--gray-400);
   font-size: 10px;
   font-style: italic;
 }
+
+/* ─── Selection card ─── */
 
 .spatial-selection-card {
   position: absolute;
@@ -239,12 +325,12 @@
   top: 20px;
   width: 320px;
   padding: 18px;
-  border-radius: 18px;
-  background: rgba(5, 12, 24, 0.84);
-  border: 1px solid rgba(57, 213, 255, 0.28);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(16px);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  border: var(--border);
+  box-shadow: var(--shadow-2xl);
   z-index: 6;
+  color: var(--ink-900);
 }
 
 .close-btn {
@@ -253,17 +339,23 @@
   right: 12px;
   background: transparent;
   border: none;
-  color: #8da3b5;
+  color: var(--gray-400);
   font-size: 22px;
   cursor: pointer;
+  transition: color 0.15s, transform 0.3s;
+}
+
+.close-btn:hover {
+  color: var(--ink);
+  transform: rotate(90deg);
 }
 
 .card-label {
   font-size: 10px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: #39d5ff;
-  font-weight: 700;
+  color: var(--gray-500);
+  font-weight: 800;
   margin-bottom: 8px;
 }
 
@@ -275,34 +367,50 @@
 
 .metric-grid div {
   padding: 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  background: var(--gray-100);
+  border: 1px solid var(--gray-200);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.metric-grid div:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
 }
 
 .metric-grid span {
   display: block;
   font-size: 10px;
-  color: #7f93a3;
+  color: var(--gray-500);
   margin-bottom: 4px;
+  font-weight: 600;
 }
 
 .metric-grid strong {
   font-size: 13px;
-  color: #e8f7ff;
+  color: var(--ink);
+  font-weight: 800;
 }
 
 .apply-btn {
   width: 100%;
   margin-top: 14px;
   padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(57, 213, 255, 0.35);
-  background: rgba(57, 213, 255, 0.12);
-  color: #dff8ff;
-  font-weight: 700;
+  border-radius: 10px;
+  border: var(--border);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 800;
   cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
+
+.apply-btn:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ─── Cluster card ─── */
 
 .spatial-cluster-card {
   position: absolute;
@@ -310,12 +418,12 @@
   top: 20px;
   width: 340px;
   padding: 18px;
-  border-radius: 18px;
-  background: rgba(5, 18, 14, 0.84);
-  border: 1px solid rgba(154, 247, 192, 0.32);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(16px);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  border: var(--border);
+  box-shadow: var(--shadow-2xl);
   z-index: 6;
+  color: var(--ink-900);
 }
 
 .metric-wide {
@@ -330,53 +438,58 @@
   display: flex;
   justify-content: space-between;
   font-size: 10px;
-  color: #97b7ad;
+  color: var(--gray-500);
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  font-weight: 700;
   margin-bottom: 6px;
 }
 
 .spatial-cluster-radius input[type="range"] {
   width: 100%;
-  accent-color: #9af7c0;
+  accent-color: var(--ink);
 }
 
 .spatial-cluster-enter-btn {
   width: 100%;
   margin-top: 14px;
   padding: 11px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(154, 247, 192, 0.55);
-  background: linear-gradient(
-    135deg,
-    rgba(154, 247, 192, 0.25),
-    rgba(154, 247, 192, 0.06)
-  );
-  color: #e2fff0;
-  font-weight: 700;
+  border-radius: 10px;
+  border: var(--border);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   font-size: 12px;
   cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.spatial-cluster-enter-btn:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(154, 247, 192, 0.36),
-    rgba(154, 247, 192, 0.1)
-  );
+.spatial-cluster-enter-btn:hover:not(:disabled) {
+  background: var(--paper);
+  color: var(--ink);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
+
+.spatial-cluster-enter-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ─── Tool picker ─── */
 
 .spatial-tool-picker {
   position: absolute;
   bottom: 22px;
   right: 22px;
   padding: 10px 12px;
-  border-radius: 14px;
-  background: rgba(5, 12, 24, 0.84);
-  border: 1px solid rgba(57, 213, 255, 0.22);
-  backdrop-filter: blur(12px);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.92);
+  border: var(--border);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-lg);
   z-index: 6;
 }
 
@@ -384,7 +497,7 @@
   font-size: 9px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #6f8795;
+  color: var(--gray-400);
   font-weight: 700;
   margin-bottom: 6px;
 }
@@ -396,20 +509,26 @@
 }
 
 .spatial-tool-btn {
-  padding: 6px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(57, 213, 255, 0.25);
-  background: rgba(255, 255, 255, 0.045);
-  color: #9fb7c8;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink-700);
   font-size: 11px;
   letter-spacing: 0.04em;
+  font-weight: 600;
   cursor: pointer;
+  transition: all 0.15s;
+}
+
+.spatial-tool-btn:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .spatial-tool-btn.active {
-  background: rgba(57, 213, 255, 0.18);
-  color: #e8f7ff;
-  border-color: rgba(57, 213, 255, 0.65);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .spatial-tool-btn:disabled {
@@ -417,10 +536,12 @@
   cursor: not-allowed;
 }
 
+/* ─── Scenario (what-if) section inside the selection card ─── */
+
 .spatial-scenario-section {
   margin-top: 16px;
   padding-top: 14px;
-  border-top: 1px solid rgba(57, 213, 255, 0.16);
+  border-top: 2px solid var(--gray-200);
 }
 
 .spatial-scenario-label {
@@ -430,14 +551,14 @@
   font-size: 10px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #6f8795;
-  font-weight: 700;
+  color: var(--gray-500);
+  font-weight: 800;
   margin-bottom: 10px;
 }
 
 .spatial-scenario-delta {
   letter-spacing: 0.04em;
-  color: #ffb86c;
+  color: var(--accent);
 }
 
 .spatial-scenario-row {
@@ -450,19 +571,22 @@
   flex-shrink: 0;
   width: 36px;
   height: 36px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 186, 0, 0.45);
-  background: rgba(255, 186, 0, 0.12);
-  color: #ffe6a8;
+  border-radius: 10px;
+  border: var(--border);
+  background: var(--paper);
+  color: var(--ink);
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
   display: grid;
   place-items: center;
+  transition: all 0.15s;
 }
 
 .spatial-scenario-btn:hover {
-  background: rgba(255, 186, 0, 0.22);
+  background: var(--ink);
+  color: var(--paper);
+  transform: scale(1.05);
 }
 
 .spatial-scenario-value {
@@ -473,7 +597,8 @@
 .spatial-scenario-value strong {
   display: block;
   font-size: 24px;
-  color: #e8f7ff;
+  font-weight: 800;
+  color: var(--ink);
   line-height: 1;
 }
 
@@ -482,7 +607,7 @@
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #8da3b5;
+  color: var(--gray-500);
   margin-top: 3px;
 }
 
@@ -491,37 +616,46 @@
   margin-top: 10px;
   padding: 6px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1.5px solid var(--gray-300);
   background: transparent;
-  color: #8da3b5;
+  color: var(--gray-500);
   font-size: 11px;
+  font-weight: 600;
   cursor: pointer;
+  transition: all 0.15s;
 }
 
 .spatial-scenario-reset:hover {
-  color: #c8dde9;
+  border-color: var(--ink);
+  color: var(--ink);
 }
+
+/* ─── Guided walkthrough ─── */
 
 .spatial-walkthrough-toggle {
   position: absolute;
   top: 18px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 9px 18px;
+  padding: 9px 20px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 220, 130, 0.5);
-  background: rgba(40, 28, 6, 0.78);
-  color: #ffe6a8;
+  border: var(--border);
+  background: var(--paper);
+  color: var(--ink);
   font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 5;
 }
 
 .spatial-walkthrough-toggle:hover {
-  background: rgba(40, 28, 6, 0.94);
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateX(-50%) translateY(-1px);
 }
 
 .spatial-walkthrough {
@@ -531,11 +665,11 @@
   transform: translateX(-50%);
   width: min(540px, calc(100vw - 80px));
   padding: 14px 16px 16px;
-  border-radius: 16px;
-  background: rgba(5, 12, 24, 0.92);
-  border: 1px solid rgba(255, 220, 130, 0.32);
-  color: #e8f7ff;
-  backdrop-filter: blur(14px);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  border: var(--border);
+  color: var(--ink-900);
+  box-shadow: var(--shadow-2xl);
   z-index: 7;
 }
 
@@ -550,28 +684,35 @@
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #ffd58a;
-  font-weight: 700;
+  color: var(--accent);
+  font-weight: 800;
 }
 
 .spatial-walkthrough-close {
   background: transparent;
   border: none;
-  color: #8da3b5;
+  color: var(--gray-400);
   font-size: 20px;
   cursor: pointer;
+  transition: color 0.15s, transform 0.3s;
+}
+
+.spatial-walkthrough-close:hover {
+  color: var(--ink);
+  transform: rotate(90deg);
 }
 
 .spatial-walkthrough-title {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: 0.01em;
   margin-bottom: 4px;
 }
 
 .spatial-walkthrough-blurb {
   font-size: 12px;
-  line-height: 1.45;
-  color: #c8dde9;
+  line-height: 1.5;
+  color: var(--ink-600);
   margin-bottom: 12px;
 }
 
@@ -583,29 +724,30 @@
 }
 
 .spatial-walkthrough-controls button {
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(57, 213, 255, 0.25);
-  background: rgba(255, 255, 255, 0.045);
-  color: #c8dde9;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: var(--border);
+  background: var(--paper);
+  color: var(--ink);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+  transition: all 0.15s;
 }
 
 .spatial-walkthrough-controls button:hover {
-  background: rgba(57, 213, 255, 0.15);
-  color: #e8f7ff;
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .spatial-walkthrough-enter {
-  border-color: rgba(154, 247, 192, 0.55) !important;
-  background: linear-gradient(
-    135deg,
-    rgba(154, 247, 192, 0.25),
-    rgba(154, 247, 192, 0.06)
-  ) !important;
-  color: #e2fff0 !important;
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+}
+
+.spatial-walkthrough-enter:hover {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
 }
 
 .app-loading {
@@ -613,18 +755,15 @@
   height: 100vh;
   display: grid;
   place-items: center;
-  background: #030711;
-  color: #9eeaff;
-  font-family: system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-/* ------------------------------------------------------------------
- * Phase 3: selection-panel typography hooks + hover tooltip styling.
- * The tooltip lives inside a drei <Html> wrapper so it gets sized
- * relative to the document, not the canvas.
- * ----------------------------------------------------------------*/
+/* ─── Selection card header ─── */
 
 .spatial-selection-title {
   display: flex;
@@ -639,18 +778,21 @@
   height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
-  box-shadow: 0 0 10px currentColor;
+  border: 2px solid var(--ink);
 }
 
 .spatial-selection-card h3 {
   margin: 0;
   padding-right: 0;
   font-size: 17px;
+  font-weight: 800;
   line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ─── Hover tooltip (drei <Html>) — inverse card: black on white scene ─── */
 
 .spatial-tooltip-wrapper {
   pointer-events: none;
@@ -661,16 +803,15 @@
   transform: translate(-50%, calc(-100% - 12px));
   padding: 8px 11px;
   border-radius: 10px;
-  background: rgba(5, 12, 24, 0.92);
-  border: 1px solid rgba(57, 213, 255, 0.32);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-  color: #dff8ff;
+  background: var(--ink-900);
+  border: 2px solid var(--ink);
+  box-shadow: var(--shadow-lg);
+  color: #f9fafb;
   font-family: "Inter", "Segoe UI", system-ui, sans-serif;
   font-size: 11px;
   letter-spacing: 0.01em;
   min-width: 160px;
   max-width: 220px;
-  backdrop-filter: blur(8px);
   white-space: nowrap;
 }
 
@@ -681,17 +822,16 @@
   bottom: -6px;
   width: 10px;
   height: 10px;
-  background: rgba(5, 12, 24, 0.92);
-  border-right: 1px solid rgba(57, 213, 255, 0.32);
-  border-bottom: 1px solid rgba(57, 213, 255, 0.32);
+  background: var(--ink-900);
   transform: translate(-50%, 0) rotate(45deg);
 }
 
 .spatial-tooltip-title {
   display: block;
   margin-bottom: 6px;
-  color: #e8f7ff;
+  color: #ffffff;
   font-size: 12px;
+  font-weight: 800;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -704,46 +844,36 @@
 }
 
 .spatial-tooltip-row span:first-child {
-  color: #8da3b5;
+  color: var(--gray-400);
 }
 
 .spatial-tooltip-row span:last-child {
-  color: #e8f7ff;
-  font-weight: 600;
+  color: #ffffff;
+  font-weight: 700;
 }
 
-/* ------------------------------------------------------------------
- * Phase 4: "Enter AR" button in the toolbar.
- * ----------------------------------------------------------------*/
+/* ─── Enter AR button ─── */
 
 .spatial-ar-btn {
   margin-left: 14px;
-  padding: 9px 16px;
+  padding: 9px 18px;
   border-radius: 999px;
-  border: 1px solid rgba(57, 213, 255, 0.55);
-  background: linear-gradient(
-    135deg,
-    rgba(57, 213, 255, 0.22),
-    rgba(57, 213, 255, 0.08)
-  );
-  color: #e8f7ff;
+  border: var(--border);
+  background: var(--ink);
+  color: var(--paper);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: transform 120ms ease, box-shadow 120ms ease,
-    background 120ms ease;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .spatial-ar-btn:hover {
-  transform: translateY(-1px);
-  background: linear-gradient(
-    135deg,
-    rgba(57, 213, 255, 0.32),
-    rgba(57, 213, 255, 0.12)
-  );
-  box-shadow: 0 6px 18px rgba(57, 213, 255, 0.22);
+  background: var(--paper);
+  color: var(--ink);
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: var(--shadow-lg);
 }
 
 .spatial-ar-btn:disabled {
@@ -759,14 +889,17 @@
   right: 18px;
   z-index: 12;
   margin-left: 0;
+  box-shadow: var(--shadow-lg);
 }
 
 .spatial-ar-btn-primary {
   margin-left: 0;
-  padding: 11px 22px;
+  padding: 11px 24px;
   font-size: 13px;
-  box-shadow: 0 8px 24px rgba(57, 213, 255, 0.28);
+  box-shadow: var(--shadow-md);
 }
+
+/* ─── AR hero (desktop pitch card) ─── */
 
 .spatial-ar-hero {
   position: absolute;
@@ -774,29 +907,41 @@
   left: 50%;
   transform: translate(-50%, -50%);
   width: min(420px, calc(100vw - 48px));
-  padding: 20px 22px;
-  border-radius: 18px;
-  background: rgba(5, 12, 24, 0.9);
-  border: 1px solid rgba(57, 213, 255, 0.35);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(16px);
+  padding: 22px 24px;
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  border: var(--border);
+  box-shadow: var(--shadow-2xl);
   z-index: 7;
   pointer-events: auto;
+  color: var(--ink-900);
 }
 
 .spatial-ar-hero strong {
   display: block;
-  font-size: 11px;
-  letter-spacing: 0.18em;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #39d5ff;
-  margin-bottom: 12px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+/* Portfolio heading underline bar. */
+.spatial-ar-hero strong::after {
+  content: "";
+  display: block;
+  height: 3px;
+  width: 48px;
+  background: var(--ink);
+  margin-top: 8px;
+  margin-bottom: 4px;
 }
 
 .spatial-ar-hero ol {
   margin: 0 0 16px 18px;
   padding: 0;
-  color: #c8dde9;
+  color: var(--ink-600);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -808,28 +953,26 @@
 .spatial-ar-hero button {
   width: 100%;
   padding: 12px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(57, 213, 255, 0.65);
-  background: linear-gradient(
-    135deg,
-    rgba(57, 213, 255, 0.32),
-    rgba(57, 213, 255, 0.1)
-  );
-  color: #e8f7ff;
+  border-radius: 10px;
+  border: var(--border);
+  background: var(--ink);
+  color: var(--paper);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .spatial-ar-hero button:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(57, 213, 255, 0.42),
-    rgba(57, 213, 255, 0.16)
-  );
+  background: var(--paper);
+  color: var(--ink);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
+
+/* ─── HTTPS hint ─── */
 
 .spatial-xr-hint {
   position: absolute;
@@ -838,24 +981,30 @@
   right: 18px;
   max-width: 520px;
   padding: 12px 14px;
-  border-radius: 14px;
-  background: rgba(5, 12, 24, 0.9);
-  border: 1px solid rgba(255, 170, 64, 0.45);
-  color: #ffd9a8;
+  border-radius: var(--radius);
+  background: var(--paper);
+  border: var(--border);
+  color: var(--ink-700);
   font-size: 12px;
   line-height: 1.45;
+  box-shadow: var(--shadow-lg);
   z-index: 11;
-  backdrop-filter: blur(10px);
 }
 
 .spatial-xr-hint strong {
-  color: #ffe8c7;
+  color: var(--ink);
+  font-weight: 800;
 }
 
 .spatial-xr-hint code {
   font-size: 11px;
-  color: #ffb86c;
+  color: var(--accent);
+  background: var(--gray-100);
+  padding: 1px 5px;
+  border-radius: 4px;
 }
+
+/* ─── AR banner (in-session DOM mirror) ─── */
 
 .spatial-ar-banner {
   position: absolute;
@@ -867,12 +1016,13 @@
   gap: 12px;
   padding: 8px 16px;
   border-radius: 999px;
-  background: rgba(5, 12, 24, 0.86);
-  border: 1px solid rgba(57, 213, 255, 0.45);
-  color: #dff8ff;
+  background: rgba(255, 255, 255, 0.92);
+  border: var(--border);
+  color: var(--ink-900);
   font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  box-shadow: var(--shadow-lg);
   z-index: 8;
 }
 
@@ -880,22 +1030,29 @@
   letter-spacing: 0.04em;
   text-transform: none;
   font-size: 11px;
-  color: #9fb7c8;
+  color: var(--ink-600);
 }
 
 .spatial-ar-banner button {
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(57, 213, 255, 0.45);
-  background: transparent;
-  color: #dff8ff;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
   cursor: pointer;
   font-size: 11px;
+  font-weight: 700;
+  transition: all 0.15s;
+}
+
+.spatial-ar-banner button:hover {
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .spatial-ar-banner button.active {
-  background: rgba(57, 213, 255, 0.22);
-  border-color: rgba(57, 213, 255, 0.85);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .spatial-ar-banner-expanded {
@@ -904,7 +1061,7 @@
   gap: 10px;
   width: min(640px, calc(100vw - 36px));
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   text-transform: none;
   letter-spacing: normal;
 }
@@ -917,22 +1074,22 @@
 
 .spatial-ar-badge {
   flex-shrink: 0;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(57, 213, 255, 0.22);
-  border: 1px solid rgba(57, 213, 255, 0.55);
+  background: var(--ink);
+  border: var(--border);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #e8f7ff;
+  color: var(--paper);
 }
 
 .spatial-ar-banner-expanded .spatial-ar-hint {
   flex: 1;
   font-size: 12px;
   line-height: 1.4;
-  color: #c8dde9;
+  color: var(--ink-600);
 }
 
 .spatial-ar-banner-controls {
@@ -951,7 +1108,7 @@
   font-size: 9px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #6f8795;
+  color: var(--gray-400);
   font-weight: 700;
 }
 
@@ -962,14 +1119,10 @@
 }
 
 .spatial-ar-chip-row button {
-  padding: 5px 10px;
+  padding: 5px 11px;
   font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-
-.spatial-ar-chip-row button.active {
-  background: rgba(57, 213, 255, 0.2);
 }
 
 .spatial-ar-banner-actions {
@@ -979,25 +1132,25 @@
 }
 
 .spatial-ar-banner-actions button {
-  padding: 7px 12px;
+  padding: 7px 14px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .spatial-ar-action-primary {
-  background: rgba(154, 247, 192, 0.18) !important;
-  border-color: rgba(154, 247, 192, 0.55) !important;
-  color: #e2fff0 !important;
+  background: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--paper) !important;
 }
 
-/* ------------------------------------------------------------------
- * Phase 5: XR billboarded selection card. Lives inside an <Html
- * transform> wrapper, which sets its own size; we strip the absolute
- * positioning the desktop variant uses and let the WebGL plane sit
- * the card next to the selected building.
- * ----------------------------------------------------------------*/
+.spatial-ar-action-primary:hover {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+}
+
+/* ─── XR billboarded selection card ─── */
 
 .spatial-xr-card-wrapper {
   pointer-events: none;
@@ -1009,4 +1162,2149 @@
   right: auto;
   width: 320px;
   pointer-events: auto;
+}
+
+/* ─── Borough landing (journey step 0) ─── */
+
+.borough-landing {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+  color: var(--ink-900);
+}
+
+.borough-landing-inner {
+  max-width: 860px;
+  padding: 32px;
+  text-align: center;
+  /* Sit the whole block a little above true center. */
+  margin-top: -10vh;
+}
+
+.borough-landing h1 {
+  margin: 14px 0 0;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 0.025em;
+  color: var(--ink);
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Solid black underline bar under the hero heading. */
+.borough-landing-bar {
+  display: block;
+  height: 4px;
+  width: min(320px, 60%);
+  background: var(--ink);
+  margin: 14px auto 0;
+}
+
+.borough-landing-inner > p {
+  margin: 16px auto 20px;
+  max-width: none;
+  color: var(--ink-600);
+  font-size: 17px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+/* "Manhattan" — a heading that is also the way in. */
+.borough-landing-choose {
+  display: inline-block;
+  margin: 0 0 20px;
+  padding: 0 4px;
+  background: none;
+  border: none;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.borough-landing-choose:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.borough-landing-choose:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Centered landing search bar. */
+.borough-landing-search {
+  position: relative;
+  width: min(460px, 90vw);
+  margin: 0 auto;
+  text-align: left;
+}
+
+.borough-landing-search .spatial-search-input {
+  width: 100%;
+  padding: 13px 18px;
+  font-size: 14px;
+  border-radius: 12px;
+}
+
+.borough-landing-search .spatial-search-results {
+  width: 100%;
+}
+
+/* Phones only: let the description wrap instead of overflowing. */
+@media (max-width: 900px) {
+  .borough-landing-inner > p {
+    white-space: normal;
+  }
+}
+
+/* ─── Search box (journey step 1) ─── */
+
+.spatial-search {
+  position: relative;
+}
+
+.spatial-search-input {
+  width: 230px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: var(--border);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+  transition: box-shadow 0.15s;
+}
+
+.spatial-search-input:focus {
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.15);
+}
+
+.spatial-search-input::placeholder {
+  color: var(--gray-400);
+  font-weight: 400;
+}
+
+.spatial-search-results {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 300px;
+  max-height: 320px;
+  overflow-y: auto;
+  background: var(--paper);
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2xl);
+  z-index: 60;
+}
+
+.spatial-search-result {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--gray-200);
+  color: var(--ink-800);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.spatial-search-result:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.spatial-search-result:hover .spatial-search-result-meta {
+  color: var(--gray-300);
+}
+
+.spatial-search-result-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spatial-search-result-meta {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--gray-500);
+  transition: color 0.12s;
+}
+
+.spatial-search-more {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.spatial-search-note {
+  padding: 10px 14px;
+  font-size: 11px;
+  color: var(--gray-500);
+}
+
+/* ─── Activity line (plan §8 transparency) ─── */
+
+.spatial-activity-line {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 30;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: var(--border);
+  color: var(--paper);
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  animation: activity-pop 0.25s ease;
+}
+
+/* ─── Debug command console (agent dry-run harness) ─── */
+
+.spatial-console {
+  position: absolute;
+  left: 16px;
+  bottom: 52px;
+  z-index: 40;
+  width: 420px;
+  max-height: 46vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2xl);
+  font-family: "Consolas", "Menlo", ui-monospace, monospace;
+  font-size: 11px;
+  overflow: hidden;
+}
+
+.spatial-console-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.spatial-console-header button {
+  background: none;
+  border: none;
+  color: var(--gray-400);
+  font-size: 16px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.spatial-console-header button:hover {
+  color: var(--paper);
+}
+
+.spatial-console-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+  background: var(--paper);
+}
+
+.spatial-console-entry {
+  margin-bottom: 8px;
+}
+
+.spatial-console-input-echo {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.spatial-console-output {
+  margin: 2px 0 0;
+  color: var(--ink-700);
+  white-space: pre-wrap;
+}
+
+.spatial-console-error {
+  margin: 2px 0 0;
+  color: var(--danger);
+  white-space: pre-wrap;
+}
+
+.spatial-console-activity {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 2px dashed var(--gray-200);
+  color: var(--gray-500);
+  line-height: 1.7;
+}
+
+.spatial-console-line {
+  border: none;
+  border-top: var(--border);
+  background: var(--gray-100);
+  color: var(--ink);
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  outline: none;
+}
+
+.spatial-console-line:focus {
+  background: var(--paper);
+}
+
+/* ==================================================================
+ * Planning-studio workspace ("second page" redesign, 2026-08-03).
+ * Calm architectural UI: light surfaces, thin neutral borders, one
+ * muted-teal accent, minimal shadows, no gradients.
+ * ================================================================== */
+
+.studio-shell {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink-900);
+  overflow: hidden;
+}
+
+/* --- Header --- */
+
+.studio-header {
+  height: 52px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 20px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--gray-200);
+  z-index: 10;
+}
+
+.studio-brand {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.studio-breadcrumb {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--gray-500);
+  min-width: 0;
+}
+
+.studio-breadcrumb-sep {
+  color: var(--gray-300);
+}
+
+.studio-breadcrumb-current {
+  color: var(--ink);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.studio-header-actions button {
+  padding: 6px 14px;
+  border: 1px solid var(--gray-300);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink-700);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+
+.studio-header-actions button:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.studio-btn-primary {
+  background: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--paper) !important;
+}
+
+.studio-btn-primary:hover {
+  background: var(--ink-700) !important;
+}
+
+/* --- Body: left panel / canvas / right panel --- */
+
+.studio-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.studio-left {
+  position: relative;
+  width: 236px;
+  flex-shrink: 0;
+  background: #fafbfc;
+  border-right: 1px solid var(--gray-200);
+  transition: width 0.2s ease;
+}
+
+.studio-left-collapsed {
+  width: 26px;
+}
+
+.studio-collapse {
+  position: absolute;
+  top: 10px;
+  right: 4px;
+  width: 18px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--gray-400);
+  font-size: 14px;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.studio-collapse:hover {
+  color: var(--ink);
+}
+
+.studio-left-content {
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.studio-panel-title {
+  margin: 0 0 14px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.studio-stats {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--ink-600);
+}
+
+.studio-stats li {
+  margin: 7px 0;
+}
+
+.studio-stats strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.studio-section-title {
+  margin: 20px 0 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gray-500);
+}
+
+.studio-layer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.studio-layer-list button {
+  text-align: left;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-700);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.studio-layer-list button:hover {
+  background: var(--gray-100);
+}
+
+.studio-layer-list button.active {
+  background: rgba(15, 118, 110, 0.08);
+  border-color: rgba(15, 118, 110, 0.35);
+  color: var(--accent);
+}
+
+.studio-muted {
+  font-size: 12px;
+  color: var(--gray-400);
+}
+
+/* Inline legend variant (inside the left panel). */
+.spatial-layer-legend-inline {
+  position: static;
+  width: auto;
+  margin-top: 14px;
+  padding: 12px 0 0;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--gray-200);
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.spatial-layer-legend-cats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--ink-600);
+}
+
+.spatial-layer-legend-cat {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.spatial-layer-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  flex-shrink: 0;
+}
+
+/* --- Center canvas --- */
+
+.studio-canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: var(--paper-dim);
+}
+
+.studio-model-controls {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 70%;
+}
+
+.studio-model-controls button {
+  padding: 6px 11px;
+  border: 1px solid var(--gray-300);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink-700);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+
+.studio-model-controls button:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.studio-model-controls button.active {
+  background: rgba(15, 118, 110, 0.08);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.studio-tool {
+  border-style: dashed !important;
+}
+
+/* Compact building drawer (intentional click only). */
+.studio-drawer {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 7;
+  width: 264px;
+  padding: 14px 16px;
+  background: var(--paper);
+  border: 1px solid var(--gray-300);
+  border-radius: 10px;
+  box-shadow: var(--shadow-md);
+}
+
+.studio-drawer-close {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  border: none;
+  background: none;
+  color: var(--gray-400);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.studio-drawer-close:hover {
+  color: var(--ink);
+}
+
+.studio-drawer-title {
+  padding-right: 18px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.studio-drawer-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 14px;
+  row-gap: 6px;
+  font-size: 12px;
+}
+
+.studio-drawer-grid span {
+  color: var(--gray-500);
+}
+
+.studio-drawer-grid strong {
+  color: var(--ink);
+  font-weight: 600;
+  text-align: right;
+}
+
+/* Activity line: quiet, top-right of the canvas in the studio. */
+.studio-canvas .spatial-activity-line {
+  left: auto;
+  right: 14px;
+  top: 14px;
+  bottom: auto;
+  background: var(--paper);
+  border: 1px solid var(--gray-300);
+  color: var(--ink-600);
+  box-shadow: none;
+  font-weight: 500;
+}
+
+/* --- Right: Planning Copilot --- */
+
+.studio-right {
+  width: 284px;
+  flex-shrink: 0;
+  background: #fafbfc;
+  border-left: 1px solid var(--gray-200);
+  padding: 18px;
+  overflow-y: auto;
+}
+
+.studio-step-label {
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.studio-copy {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-600);
+}
+
+.studio-observations {
+  margin: 0 0 18px;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--ink-700);
+}
+
+.studio-observations li {
+  margin: 6px 0;
+}
+
+.studio-btn-continue {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.studio-text-action {
+  display: block;
+  margin: 12px auto 0;
+  border: none;
+  background: none;
+  color: var(--gray-500);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.studio-text-action:hover {
+  color: var(--ink);
+}
+
+.studio-details {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--gray-200);
+  font-size: 12px;
+}
+
+.studio-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 0;
+}
+
+.studio-details span {
+  color: var(--gray-500);
+}
+
+.studio-details strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* --- Bottom workflow stepper --- */
+
+.studio-stepper {
+  height: 52px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+  border-top: 1px solid var(--gray-200);
+  z-index: 10;
+}
+
+.studio-stepper-item {
+  display: flex;
+  align-items: center;
+}
+
+.studio-stepper-line {
+  width: 56px;
+  height: 2px;
+  background: var(--gray-200);
+  margin: 0 4px;
+}
+
+.studio-stepper-line.done {
+  background: var(--accent);
+}
+
+.studio-stepper-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: none;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gray-400);
+  cursor: pointer;
+}
+
+.studio-stepper-step:disabled {
+  cursor: default;
+}
+
+.studio-stepper-step.done {
+  color: var(--accent);
+}
+
+.studio-stepper-step.active {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.studio-stepper-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gray-300);
+  flex-shrink: 0;
+}
+
+.studio-stepper-step.done .studio-stepper-dot,
+.studio-stepper-step.active .studio-stepper-dot {
+  background: var(--accent);
+}
+
+/* ==================================================================
+ * Immersive street view (second page v3, 2026-08-04).
+ * The 3D street fills the screen; chrome floats and stays minimal.
+ * ================================================================== */
+
+.street-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--paper-dim);
+}
+
+/* Location — top-left */
+
+.street-location {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.street-location-name {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+.street-location-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gray-500);
+}
+
+/* Actions — top-right */
+
+.street-actions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 8;
+  display: flex;
+  gap: 8px;
+}
+
+.street-actions button {
+  padding: 7px 15px;
+  border: 1px solid var(--gray-300);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink-700);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.street-actions button:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.street-actions .street-ar-btn {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.street-actions .street-ar-btn:hover {
+  background: var(--ink-700);
+  color: var(--paper);
+}
+
+/* Current / Proposed / Overlay — bottom-center segmented control */
+
+.street-view-toggle {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--gray-300);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+}
+
+.street-view-toggle button {
+  padding: 7px 18px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--gray-500);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.street-view-toggle button:hover {
+  color: var(--ink);
+}
+
+.street-view-toggle button.active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Building popover moves bottom-left in the street view. */
+
+.street-drawer {
+  left: 18px;
+  right: auto;
+  bottom: 18px;
+}
+
+/* Activity line sits under the top-right actions. */
+
+.street-shell .spatial-activity-line {
+  left: auto;
+  right: 16px;
+  top: 58px;
+  bottom: auto;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--gray-300);
+  color: var(--ink-600);
+  box-shadow: none;
+  font-weight: 500;
+}
+
+/* ─── Assistant ─── */
+
+.assistant-pill {
+  position: absolute;
+  right: 16px;
+  bottom: 18px;
+  z-index: 9;
+  padding: 11px 20px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-lg);
+  transition: transform 0.15s, background 0.15s;
+}
+
+.assistant-pill:hover {
+  transform: translateY(-2px);
+  background: var(--ink-700);
+}
+
+.assistant-panel {
+  position: absolute;
+  right: 16px;
+  bottom: 18px;
+  z-index: 9;
+  width: 320px;
+  max-height: min(460px, 62vh);
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--gray-300);
+  border-radius: 14px;
+  box-shadow: var(--shadow-2xl);
+  overflow: hidden;
+}
+
+.assistant-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--gray-200);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.assistant-header button {
+  border: none;
+  background: none;
+  color: var(--gray-400);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.assistant-header button:hover {
+  color: var(--ink);
+}
+
+.assistant-scroll {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.assistant-msg {
+  max-width: 92%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--gray-100);
+  color: var(--ink-800);
+  font-size: 12.5px;
+  line-height: 1.5;
+  align-self: flex-start;
+}
+
+.assistant-msg-user {
+  align-self: flex-end;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.assistant-busy {
+  color: var(--gray-400);
+}
+
+.assistant-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 14px 10px;
+  flex-shrink: 0;
+}
+
+.assistant-chips button {
+  padding: 5px 10px;
+  border: 1px solid var(--gray-300);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-600);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s;
+}
+
+.assistant-chips button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.assistant-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--gray-200);
+  flex-shrink: 0;
+}
+
+.assistant-input-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--gray-300);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.assistant-input-row input:focus {
+  border-color: var(--ink);
+}
+
+.assistant-mic {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--gray-300);
+  border-radius: 50%;
+  background: var(--paper);
+  font-size: 14px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.assistant-mic:hover {
+  border-color: var(--ink);
+}
+
+.assistant-mic.listening {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  animation: blink 1.2s infinite;
+}
+
+.assistant-send {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.assistant-send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ==================================================================
+ * v3.1 — alignment to the product mockup (2026-08-04): white header
+ * bar with pin + location, icon pill actions, teal segmented control
+ * with layers icon, building photo-card, restyled assistant.
+ * ================================================================== */
+
+.street-shell {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header bar */
+
+.street-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 24px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--gray-200);
+  z-index: 10;
+}
+
+.street-header-loc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.street-pin {
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+}
+
+.street-header .street-location-name {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.street-header .street-location-sub {
+  margin-top: 1px;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--gray-500);
+}
+
+.street-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Header action pills (override the old floating variant). */
+
+.street-header .street-actions {
+  position: static;
+  display: flex;
+  gap: 10px;
+}
+
+.street-header .street-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid var(--gray-300);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-800);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.street-header .street-actions button:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.street-header .street-actions .street-ar-btn {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.street-header .street-actions .street-ar-btn:hover:not(:disabled) {
+  background: var(--ink-700);
+}
+
+.street-header .street-actions .street-ar-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Segmented control: layers icon + divider, teal active pill. */
+
+.street-view-toggle {
+  align-items: center;
+  padding: 5px 6px;
+  gap: 2px;
+}
+
+.street-view-toggle-icon {
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+  color: var(--ink-700);
+}
+
+.street-view-toggle-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--gray-200);
+  margin-right: 6px;
+}
+
+.street-view-toggle button {
+  padding: 8px 20px;
+  font-size: 13px;
+}
+
+.street-view-toggle button.active {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+/* Building card — bottom-left, photo-card style. */
+
+.street-card {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 7;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 300px;
+  padding: 12px;
+  background: var(--paper);
+  border: 1px solid var(--gray-200);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+}
+
+.street-card-thumb {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  background: var(--gray-100);
+  color: var(--gray-400);
+  display: grid;
+  place-items: center;
+}
+
+.street-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.street-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 3px;
+  padding-right: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.street-card-line {
+  font-size: 12px;
+  color: var(--ink-600);
+  line-height: 1.5;
+}
+
+.street-card-chip {
+  display: inline-block;
+  margin-top: 7px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-700);
+}
+
+.street-card-extra {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gray-200);
+  font-size: 12px;
+}
+
+.street-card-extra span {
+  color: var(--gray-500);
+}
+
+.street-card-extra strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.street-card-chevron {
+  align-self: center;
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  color: var(--gray-400);
+  cursor: pointer;
+  padding: 4px;
+  transition: transform 0.2s, color 0.15s;
+}
+
+.street-card-chevron:hover {
+  color: var(--ink);
+}
+
+.street-card-chevron.open {
+  transform: rotate(90deg);
+}
+
+.street-card .studio-drawer-close {
+  top: 4px;
+  right: 8px;
+}
+
+/* Assistant — mockup card style. */
+
+.assistant-panel {
+  width: 342px;
+  border-radius: 16px;
+  border-color: var(--gray-200);
+}
+
+.assistant-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px 6px;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.assistant-title-icon {
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+
+.assistant-min {
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: var(--gray-400);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.assistant-min:hover {
+  color: var(--ink);
+}
+
+.assistant-intro {
+  margin: 0;
+  padding: 2px 18px 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-600);
+  flex-shrink: 0;
+}
+
+.assistant-scroll {
+  min-height: 0;
+  max-height: 170px;
+  padding: 2px 16px 8px;
+}
+
+.assistant-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 0 16px 14px;
+  flex-shrink: 0;
+}
+
+.assistant-suggestions button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 13px;
+  border: 1px solid var(--gray-200);
+  border-radius: 11px;
+  background: var(--paper);
+  color: var(--ink-800);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.assistant-suggestions button:hover {
+  border-color: var(--accent);
+  background: rgba(15, 118, 110, 0.04);
+}
+
+.assistant-suggestion-icon {
+  display: grid;
+  place-items: center;
+  color: var(--ink-600);
+  flex-shrink: 0;
+}
+
+.assistant-input-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 14px 14px;
+  padding: 5px 6px 5px 8px;
+  border: 1px solid var(--gray-300);
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.assistant-input-pill input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 13px;
+  color: var(--ink);
+  padding: 6px 2px;
+}
+
+.assistant-input-pill input::placeholder {
+  color: var(--gray-400);
+}
+
+.assistant-input-pill .assistant-mic {
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: none;
+  color: var(--gray-500);
+  border-radius: 50%;
+}
+
+.assistant-input-pill .assistant-mic:hover {
+  color: var(--ink);
+}
+
+.assistant-input-pill .assistant-mic.listening {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.assistant-input-pill .assistant-send {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.assistant-input-pill .assistant-send:disabled {
+  opacity: 0.4;
+}
+
+.assistant-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* v3.2 - Street View photo + photoreal mode (keys wired 2026-08-04) */
+
+.street-card-thumb {
+  overflow: hidden;
+}
+
+.street-card-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+}
+
+.street-header .street-actions button.active {
+  background: rgba(15, 118, 110, 0.08);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.photoreal-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.photoreal-status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  padding: 10px 18px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--gray-300);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-700);
+  pointer-events: none;
+}
+
+.photoreal-attrib {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  z-index: 5;
+  font-size: 10px;
+  color: var(--gray-500);
+  background: rgba(255, 255, 255, 0.75);
+  padding: 2px 8px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+/* v3.3 - grouped dynamic assistant suggestions (2026-08-04) */
+
+.assistant-panel {
+  max-height: min(640px, 78vh);
+}
+
+.assistant-scroll-tall {
+  max-height: none;
+  flex: 1;
+}
+
+.assistant-section {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.assistant-section-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+  margin-bottom: 2px;
+}
+
+.assistant-section-icon {
+  display: grid;
+  place-items: center;
+  color: var(--ink-600);
+}
+
+.assistant-qrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink-800);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.assistant-qrow:hover {
+  border-color: var(--accent);
+  background: rgba(15, 118, 110, 0.04);
+}
+
+.assistant-qrow-label {
+  flex: 1;
+  line-height: 1.4;
+}
+
+.assistant-qrow-chevron {
+  flex-shrink: 0;
+  color: var(--gray-400);
+  display: grid;
+  place-items: center;
+}
+
+.assistant-qrow:hover .assistant-qrow-chevron {
+  color: var(--accent);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   v4 — AI + AR forward redesign.
+   Floating chrome only: assistant dock (pill + say line + rotating
+   suggestions), continuous current→proposed scrub, and the in-scene
+   twin caption / chips. The 3D view owns the viewport.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Assistant dock (bottom-right) ─────────────────────────────── */
+
+.assistant-dock {
+  position: absolute;
+  right: 16px;
+  bottom: 18px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: min(440px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.assistant-dock > * {
+  pointer-events: auto;
+}
+
+/* The assistant's one-sentence reply — transient, spoken-word sized. */
+.assistant-say {
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  font-size: 13px;
+  line-height: 1.45;
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(8px);
+  animation: assistant-say-in 0.35s ease-out;
+  max-width: 100%;
+}
+
+@keyframes assistant-say-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Three suggestions, rotating contextually after every action. */
+.assistant-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.assistant-suggestion {
+  padding: 6px 12px;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(8px);
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.assistant-suggestion:hover:not(:disabled) {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.assistant-suggestion:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The pill itself: undo · mic · input · send. */
+.assistant-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(420px, calc(100vw - 32px));
+  padding: 6px 6px 6px 8px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-lg);
+  transition: box-shadow 0.2s ease;
+}
+
+.assistant-bar-busy {
+  box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.35), var(--shadow-lg);
+}
+
+.assistant-bar input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.assistant-bar input::placeholder {
+  color: #64748b;
+}
+
+.assistant-bar button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+  flex: none;
+}
+
+.assistant-bar button:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.07);
+}
+
+.assistant-bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.assistant-bar .assistant-mic.listening {
+  background: var(--danger);
+  color: #ffffff;
+  animation: assistant-mic-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes assistant-mic-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(220, 38, 38, 0);
+  }
+}
+
+.assistant-bar .assistant-send {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.assistant-bar .assistant-send:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+/* ── Continuous current → proposed scrub (bottom-center) ───────── */
+
+.street-scrub {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-lg);
+}
+
+.street-scrub-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.street-scrub input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: min(260px, 40vw);
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #94a3b8, #38bdf8);
+  outline: none;
+  cursor: pointer;
+}
+
+.street-scrub input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow-md);
+  cursor: grab;
+}
+
+.street-scrub input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow-md);
+  cursor: grab;
+}
+
+/* ── In-scene twin caption + chips (rendered via drei <Html>) ──── */
+
+.twin-caption {
+  transform: translate(10px, -50%);
+  padding: 8px 12px;
+  border-left: 2px solid #2dd4bf;
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(6px);
+  border-radius: 0 10px 10px 0;
+  color: #f8fafc;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.twin-caption-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.twin-caption-sub {
+  font-size: 11px;
+  color: #a5f3fc;
+  margin-top: 2px;
+}
+
+.twin-chip {
+  padding: 3px 9px;
+  border: 1.5px solid #ffffff;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.twin-chip-ghost {
+  border-color: #7dd3fc;
+  color: #e0f2fe;
+}
+
+.twin-chip-remove {
+  border-color: #fca5a5;
+  color: #fecaca;
+}
+
+.twin-chip-note {
+  border-color: #fde68a;
+  color: #fef9c3;
+}
+
+/* ── Building info card (left dossier, v4.1) ───────────────────── */
+
+.street-info-card {
+  position: absolute;
+  left: 16px;
+  top: 86px;
+  z-index: 9;
+  width: 240px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: assistant-say-in 0.35s ease-out;
+}
+
+.street-info-photo {
+  height: 110px;
+  background: linear-gradient(160deg, #e2e8f0, #cbd5e1);
+}
+
+.street-info-photo img,
+.street-info-photo .street-card-photo {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  display: block;
+}
+
+.street-info-body {
+  padding: 10px 12px 12px;
+}
+
+.street-info-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.street-info-preserved {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #4d7c0f;
+  border: 1px solid #a3e635;
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.street-info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  padding: 2.5px 0;
+  color: #475569;
+}
+
+.street-info-row strong {
+  color: #0f172a;
+  font-weight: 600;
+  text-align: right;
+}
+
+.street-info-capacity {
+  margin-top: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(20, 184, 166, 0.12);
+  border: 1px solid rgba(20, 184, 166, 0.4);
+  color: #0f766e;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.street-info-capacity-none {
+  background: rgba(100, 116, 139, 0.1);
+  border-color: rgba(100, 116, 139, 0.3);
+  color: #475569;
+}
+
+.street-info-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.55);
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.street-info-close:hover {
+  background: rgba(15, 23, 42, 0.8);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Intent line — desktop face of the gesture-inference loop. Bottom-
+   left so it never collides with the assistant dock; the system's
+   inference reads as its own voice, not a chat reply.
+   ═══════════════════════════════════════════════════════════════════ */
+
+.intent-line {
+  position: absolute;
+  left: 16px;
+  bottom: 18px;
+  z-index: 10;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border-radius: 14px 14px 14px 4px;
+  background: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(8px);
+  animation: assistant-say-in 0.35s ease-out;
+}
+
+.intent-line-thinking {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.intent-line-confidence {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.intent-line-confidence.high {
+  background: rgba(20, 184, 166, 0.2);
+  color: #5eead4;
+  border: 1px solid rgba(20, 184, 166, 0.5);
+}
+
+.intent-line-confidence.low {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.5);
+}
+
+.intent-line-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.intent-line-actions button {
+  padding: 6px 14px;
+  border: 1px solid rgba(248, 250, 252, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.intent-line-actions button:hover {
+  background: rgba(248, 250, 252, 0.12);
+  transform: translateY(-1px);
+}
+
+.intent-line-accept {
+  background: #7c3aed !important;
+  border-color: #7c3aed !important;
+}
+
+.intent-line-accept:hover {
+  background: #6d28d9 !important;
+}
+
+.intent-line-reading {
+  border-width: 1.5px !important;
+  background: rgba(15, 23, 42, 0.4) !important;
 }

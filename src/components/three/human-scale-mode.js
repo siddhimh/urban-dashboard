@@ -15,14 +15,18 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Sky, PointerLockControls, Text } from "@react-three/drei";
-import { createProjection } from "../../utils/projection";
+import { PointerLockControls, Text } from "@react-three/drei";
+import { createMeterProjection } from "../../utils/projection";
 import {
   makeShapeFromRings,
   pickPrimaryRings,
 } from "./footprint-building-layer";
 import { resolveBuildingColor } from "../../utils/spatial-colors";
 import ScenarioGhostLayer from "./scenario-ghost-layer";
+import StreetMapGround from "./street-map-ground";
+import StreetLabels from "./street-labels";
+import StreetMinimap from "./street-minimap";
+import { getBuildingTexture } from "./building-texture";
 
 // Cluster-local world size, in meters. ~120 m wide gives us a "block"
 // view rather than a postcard view; the viewer at 1.7 m feels small
@@ -160,6 +164,115 @@ function WalkControls({ enabled, speed = 4 }) {
   return null;
 }
 
+// A gradient sky dome sized to sit INSIDE the headset's far clip plane
+// (drei <Sky> defaults to radius 450000, which gets culled in XR, so the
+// passthrough never gets hidden). Opaque + BackSide so it surrounds the
+// user and reads as a real sky, turning the AR session into a VR-like
+// street. fog disabled so the gradient stays clean.
+function SkyDome({ radius = 480 }) {
+  const ref = useRef();
+  // Follow the viewer (full position) so the sky is always centred on the
+  // head -- walk as far as you like and you never reach its edge. The dome
+  // lives under the locomotion group, so convert the world head position
+  // into the parent's (translation-only) frame.
+  useFrame((state) => {
+    const obj = ref.current;
+    if (!obj) return;
+    obj.position.copy(state.camera.position);
+    if (obj.parent) obj.parent.worldToLocal(obj.position);
+  });
+  const geom = useMemo(() => {
+    const g = new THREE.SphereGeometry(radius, 32, 16);
+    const pos = g.attributes.position;
+    const top = new THREE.Color("#4f8fd0");
+    // A clear blue horizon (not the old near-white #d6e4f0), so the far
+    // end of a street doesn't fade into a white "haze" band.
+    const horizon = new THREE.Color("#6fa1cf");
+    const c = new THREE.Color();
+    const colors = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const t = THREE.MathUtils.clamp((pos.getY(i) / radius + 1) / 2, 0, 1);
+      c.copy(horizon).lerp(top, t);
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+    g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    return g;
+  }, [radius]);
+
+  return (
+    <mesh ref={ref} geometry={geom} raycast={() => null} renderOrder={-1}>
+      <meshBasicMaterial vertexColors side={THREE.BackSide} fog={false} />
+    </mesh>
+  );
+}
+
+// Opaque asphalt floor that follows the viewer horizontally (kept at world
+// y=0) so there's never a visible ground edge to walk off -- the other
+// half of a sealed VR enclosure. The fixed grid + street map still slide
+// underfoot, preserving the sense of motion.
+function VRGround({ size }) {
+  const ref = useRef();
+  useFrame((state) => {
+    const obj = ref.current;
+    if (!obj) return;
+    const cam = state.camera;
+    obj.position.set(cam.position.x, 0, cam.position.z);
+    if (obj.parent) obj.parent.worldToLocal(obj.position);
+  });
+  return (
+    <mesh ref={ref} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+      <planeGeometry args={[size * 2, size * 2]} />
+      {/* Medium concrete/asphalt grey so the street surface reads as real
+          pavement, not a dark void. */}
+      <meshStandardMaterial color="#565b63" roughness={0.95} />
+    </mesh>
+  );
+}
+
+// Sets a gradient sky as scene.environment so the reflective building
+// glass has something bright to mirror (without an env map, metallic
+// materials render black). Built once via PMREM from a canvas gradient.
+function SkyEnvironment() {
+  const { scene, gl } = useThree();
+  useEffect(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    // Keep the WHOLE gradient bright -- the old near-black bottom (#5b6571)
+    // was what grazing-angle reflections on distant buildings landed on,
+    // turning them into black silhouettes. A light floor band keeps every
+    // mirror facade reflecting something bright, near or far.
+    grad.addColorStop(0, "#aecbe8");
+    grad.addColorStop(0.45, "#e8f1fa");
+    grad.addColorStop(0.55, "#d4dfe9");
+    grad.addColorStop(1, "#c2cedb");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+
+    const pmrem = new THREE.PMREMGenerator(gl);
+    pmrem.compileEquirectangularShader();
+    const rt = pmrem.fromEquirectangular(tex);
+    const prev = scene.environment;
+    scene.environment = rt.texture;
+
+    return () => {
+      scene.environment = prev;
+      rt.dispose();
+      tex.dispose();
+      pmrem.dispose();
+    };
+  }, [scene, gl]);
+  return null;
+}
+
 function HumanScaleMode({
   cluster,
   layerMode = "neutral",
@@ -171,15 +284,41 @@ function HumanScaleMode({
   selectedId,
   enabled,
   inXR,
+  groupRef,
+  onLayout,
 }) {
-  // Project everything in the cluster relative to a new local origin.
-  // The selected cluster's centroid becomes (0, 0); cluster radius +
-  // a small margin sets the worldSize so all buildings fit comfortably.
-  const project = useMemo(() => {
-    if (!cluster) return null;
-    const extent = clusterExtent(cluster);
-    return createProjection(extent, { worldSize: HUMAN_WORLD_SIZE });
-  }, [cluster]);
+  // Project everything in the cluster at TRUE 1:1 meter scale relative to
+  // the cluster centroid. This keeps footprint width and building height
+  // in correct proportion (the fixed-worldSize projection squashed widths
+  // while heights stayed in meters -> thin "pillars"). Now a 45 m tower
+  // reads tall next to the 1.7 m viewer and footprints line up with the
+  // real streets they sit on.
+  const extent = useMemo(
+    () => (cluster ? clusterExtent(cluster) : null),
+    [cluster]
+  );
+  const project = useMemo(
+    () => (extent ? createMeterProjection(extent) : null),
+    [extent]
+  );
+
+  // Report the block's real size so the scene can drop the user at the
+  // edge (in open space) instead of dead-centre inside the buildings,
+  // which buried the controller ray and made nothing clickable.
+  useEffect(() => {
+    if (project) {
+      onLayout?.({ depthM: project.metersDepth, widthM: project.metersWidth });
+    }
+  }, [project, onLayout]);
+
+  // Real extent of the block, in meters, for sizing the ground + grid.
+  const groundSize = useMemo(() => {
+    const w = project?.metersWidth ?? HUMAN_WORLD_SIZE;
+    const d = project?.metersDepth ?? HUMAN_WORLD_SIZE;
+    // Generous margin so the ground reads as "the neighborhood", with a
+    // floor so a tiny cluster still gets a sensible plane.
+    return Math.max(120, Math.max(w, d) * 2.2);
+  }, [project]);
 
   // Filter footprint entries down to the cluster, then re-extrude in
   // human-scale meters with per-vertex coloring. Falls back to
@@ -190,6 +329,7 @@ function HumanScaleMode({
     const idSet = new Set(cluster.ids);
     const entries = footprintEntries.filter((e) => idSet.has(e.id));
 
+    const tmpColor = new THREE.Color();
     const geoms = [];
     const idByEntryIndex = [];
     const recordByEntryIndex = [];
@@ -223,10 +363,26 @@ function HumanScaleMode({
       const ids = new Float32Array(count);
       ids.fill(idByEntryIndex.length);
       geom.setAttribute("bblId", new THREE.Float32BufferAttribute(ids, 1));
-      geom.setAttribute(
-        "color",
-        new THREE.Float32BufferAttribute(new Float32Array(count * 3), 3)
-      );
+
+      // Bake the per-vertex color in NOW (synchronous) rather than via a
+      // deferred effect -- that effect was leaving the merged mesh's
+      // color attribute at zero, rendering every building pure black.
+      resolveBuildingColor(entry.record, entry.id, null, null, hashId, tmpColor, {
+        layerMode,
+        normalizer,
+        inCluster: false,
+      });
+      const colors = new Float32Array(count * 3);
+      const posAttr = geom.attributes.position;
+      for (let v = 0; v < count; v++) {
+        const yy = posAttr.getY(v);
+        const t = THREE.MathUtils.clamp(yy / Math.max(height, 1e-6), 0, 1);
+        const lift = 0.72 + 0.4 * t;
+        colors[v * 3] = tmpColor.r * lift;
+        colors[v * 3 + 1] = tmpColor.g * lift;
+        colors[v * 3 + 2] = tmpColor.b * lift;
+      }
+      geom.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
 
       geoms.push(geom);
       idByEntryIndex.push(entry.id);
@@ -300,43 +456,27 @@ function HumanScaleMode({
       anchorByEntryIndex,
       boxes: boxBuilds,
     };
-  }, [cluster, project, footprintEntries]);
+    // layerMode / normalizer included so colors re-bake on a layer swap.
+  }, [cluster, project, footprintEntries, layerMode, normalizer]);
 
-  // Per-vertex color rebuild on layer-mode change. Mirrors the
-  // logic in FootprintBuildingLayer.
-  useEffect(() => {
-    if (!built?.merged || !built?.ranges) return;
-    const merged = built.merged;
-    const colorAttr = merged.getAttribute("color");
-    const posAttr = merged.getAttribute("position");
-    if (!colorAttr || !posAttr) return;
-
-    const tmp = new THREE.Color();
-    const { ranges, idByEntryIndex, recordByEntryIndex, heightByEntryIndex } =
-      built;
-    for (let i = 0; i < ranges.length; i++) {
-      const range = ranges[i];
-      resolveBuildingColor(
-        recordByEntryIndex[i],
-        idByEntryIndex[i],
-        null,
-        null,
-        hashId,
-        tmp,
-        { layerMode, normalizer, inCluster: true }
-      );
-      const height = heightByEntryIndex[i];
-      for (let v = range.start; v < range.end; v++) {
-        const y = posAttr.getY(v);
-        const t = THREE.MathUtils.clamp(y / Math.max(height, 1e-6), 0, 1);
-        const lift = 0.72 + 0.4 * t;
-        colorAttr.array[v * 3] = tmp.r * lift;
-        colorAttr.array[v * 3 + 1] = tmp.g * lift;
-        colorAttr.array[v * 3 + 2] = tmp.b * lift;
-      }
-    }
-    colorAttr.needsUpdate = true;
-  }, [built, layerMode, normalizer]);
+  // Color the footprint-less box fallbacks the same way as the real
+  // buildings (borough / metric color) instead of flat gray, so the
+  // block doesn't look half-finished.
+  // Shared facade texture so every building reads as a building and they
+  // all match. Repeat is in metres (extrude UVs are in metres) -> ~4 m
+  // per window tile.
+  // Two FRESH textures (no clone): merged extrude UVs are in metres, box
+  // UVs are 0..1, so they need different repeats.
+  const facadeTex = useMemo(() => {
+    const t = getBuildingTexture();
+    t.repeat.set(0.25, 0.25);
+    return t;
+  }, []);
+  const facadeTexBox = useMemo(() => {
+    const t = getBuildingTexture();
+    t.repeat.set(2, 3);
+    return t;
+  }, []);
 
   // Find a look-target: the tallest building in the cluster.
   const lookTarget = useMemo(() => {
@@ -391,53 +531,75 @@ function HumanScaleMode({
 
   return (
     <group>
-      {!inXR && <color attach="background" args={["#a8caea"]} />}
-      {!inXR && <Sky distance={450000} sunPosition={[100, 30, 50]} inclination={0.49} />}
+      {/* Full virtual environment. In human scale we now render an opaque
+          sky dome + ground that hide the AR passthrough, so it reads as a
+          VR street you're standing in (not a flat overlay on your room).
+          drei <Sky> is a huge opaque sphere, so it occludes passthrough. */}
+      <color attach="background" args={["#aacbe6"]} />
+      <SkyDome radius={480} />
+      <SkyEnvironment />
 
-      <ambientLight intensity={0.7} />
-      <hemisphereLight args={["#cfe7ff", "#324250", 0.7]} />
-      <directionalLight position={[80, 120, 60]} intensity={1.3} />
+      {/* Sky-lit lighting: high ambient so no face (near or far) reads
+          dark, plus a sun for shading/form. */}
+      <ambientLight intensity={1.05} />
+      <hemisphereLight args={["#dcebf8", "#566069", 1.0]} />
+      {/* No castShadow anywhere -- buildings are unlit so they neither
+          cast nor receive shadows; this light only gives the ground form. */}
+      <directionalLight position={[120, 90, 90]} intensity={1.5} />
 
-      {/* Ground plane sized to the local world. */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0, 0]}
-        receiveShadow
-        raycast={() => null}
-      >
-        <planeGeometry args={[HUMAN_WORLD_SIZE * 4, HUMAN_WORLD_SIZE * 4]} />
-        <meshStandardMaterial color="#4a5664" roughness={0.95} />
-      </mesh>
+      {/* Opaque ground (asphalt) that follows you, so the VR enclosure has
+          no walk-off edge. In VR there's no real floor to show. */}
+      <VRGround size={groundSize} />
 
-      {/* A subtle grid hint helps with depth perception while walking. */}
-      <gridHelper
-        args={[HUMAN_WORLD_SIZE * 2, 40, "#6f8795", "#3a4754"]}
-        position={[0, 0.01, 0]}
+      {/* Real street basemap (DARK style), georeferenced to the block so
+          footprints land on their actual streets and the road names show
+          in light text. Sits just above the fallback ground plane. */}
+      <StreetMapGround extent={extent} project={project} />
+
+      {/* Floating, readable street-name labels over the roads (OSM).
+          Big + high so they're legible across a full-scale block. */}
+      <StreetLabels
+        extent={extent}
+        project={project}
+        fontSize={3}
+        labelHeight={3}
+        labelSpacing={55}
+        maxLabels={120}
+      />
+
+      {/* Overhead street map, head-locked to the right side of the view. */}
+      <StreetMinimap
+        extent={extent}
+        project={project}
+        groupRef={groupRef}
+        size={0.5}
+        rangeM={160}
       />
 
       {built?.merged && (
         <mesh
           geometry={built.merged}
-          castShadow
-          receiveShadow
           onPointerMove={handlePointerMove}
           onPointerOut={handlePointerOut}
           onPointerDown={handleSelect}
         >
-          <meshStandardMaterial
-            vertexColors
-            roughness={0.7}
-            metalness={0.1}
+          {/* UNLIT facade: every building shows the SAME window texture
+              identically from every position, height and angle. Because it
+              ignores lighting, it can never go dark/black and never picks
+              up a shadow. DoubleSide covers the inverted-normal walls. */}
+          <meshBasicMaterial
+            map={facadeTex}
+            color="#ffffff"
+            toneMapped={false}
+            side={THREE.DoubleSide}
           />
         </mesh>
       )}
 
-      {built?.boxes?.map((b) => (
+      {built?.boxes?.map((b, i) => (
         <mesh
           key={b.id}
           position={[b.x, b.height / 2, b.z]}
-          castShadow
-          receiveShadow
           onPointerDown={(e) => {
             e.stopPropagation();
             onSelectBuilding?.({
@@ -463,7 +625,12 @@ function HumanScaleMode({
           onPointerOut={() => onHoverBuilding?.(null)}
         >
           <boxGeometry args={[b.footprintSize, b.height, b.footprintSize]} />
-          <meshStandardMaterial color="#8aa1b5" roughness={0.85} />
+          <meshBasicMaterial
+            map={facadeTexBox}
+            color="#ffffff"
+            toneMapped={false}
+            side={THREE.DoubleSide}
+          />
         </mesh>
       ))}
 

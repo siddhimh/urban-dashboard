@@ -33,18 +33,14 @@ export const AR_MODEL_ROTATION_Y = Math.PI / 2;
 
 const THUMB_DEADZONE = 0.15;
 
-function pickThumbY(right, left) {
-  const ry = right?.gamepad?.["xr-standard-thumbstick"]?.yAxis;
-  if (typeof ry === "number" && Math.abs(ry) > THUMB_DEADZONE) return ry;
-  const ly = left?.gamepad?.["xr-standard-thumbstick"]?.yAxis;
-  if (typeof ly === "number" && Math.abs(ly) > THUMB_DEADZONE) return ly;
-  return 0;
+function deadzone(v) {
+  return typeof v === "number" && Math.abs(v) > THUMB_DEADZONE ? v : 0;
 }
 
 /**
- * Per-frame poll of the right (preferred) or left thumbstick Y-axis to
- * drive an exponential scale change. Forward stick shrinks the model,
- * pulling back grows it -- matching the standard "push to push away" feel.
+ * RIGHT thumbstick Y -> exponential scale. Forward shrinks, pull back
+ * grows. Right-only so the LEFT stick is free for rotation (see
+ * useXRThumbstickRotate); the two would fight if both read either stick.
  * Clamped to [min, max]; no-op while disabled.
  */
 export function useXRThumbstickScale({
@@ -56,11 +52,10 @@ export function useXRThumbstickScale({
   ratePerSecond = 1.2,
 }) {
   const right = useXRInputSourceState("controller", "right");
-  const left = useXRInputSourceState("controller", "left");
 
   useFrame((_, delta) => {
     if (!enabled) return;
-    const y = pickThumbY(right, left);
+    const y = deadzone(right?.gamepad?.["xr-standard-thumbstick"]?.yAxis);
     if (y === 0) return;
     // Clamp delta -- if the headset stalls for a beat we don't want one
     // frame of input to leap the scale to the bound.
@@ -71,6 +66,162 @@ export function useXRThumbstickScale({
       scaleRef.current = next;
       setScale(next);
     }
+  });
+}
+
+/**
+ * LEFT thumbstick -> rotate the model around X and Y. Left/right spins it
+ * like a turntable (yaw, around Y); up/down tilts it toward / away from
+ * you (pitch, around X). rotationRef holds the live [x, y, z] euler the
+ * group applies; the state mirror re-renders. Tabletop only.
+ */
+export function useXRThumbstickRotate({
+  rotationRef,
+  setRotation,
+  enabled,
+  speed = 1.4,
+}) {
+  const left = useXRInputSourceState("controller", "left");
+
+  useFrame((_, delta) => {
+    if (!enabled || !rotationRef?.current) return;
+    const stick = left?.gamepad?.["xr-standard-thumbstick"];
+    const sx = deadzone(stick?.xAxis);
+    const sy = deadzone(stick?.yAxis);
+    if (sx === 0 && sy === 0) return;
+    const dt = Math.min(delta, 0.1);
+    const r = rotationRef.current;
+    // sy -> pitch (X), sx -> yaw (Y).
+    const nr = [r[0] + sy * speed * dt, r[1] + sx * speed * dt, r[2]];
+    rotationRef.current = nr;
+    setRotation(nr);
+  });
+}
+
+/**
+ * Grip-to-move: while the user squeezes the grip on either controller,
+ * the model follows that controller's hand movement 1:1 (translation
+ * only -- no rotation, which would be disorienting). This is how you
+ * reposition the floating city by hand, complementing surface placement.
+ *
+ * positionRef holds the live [x,y,z] model anchor; setPosition mirrors
+ * it into React state so the group re-renders. Tabletop-only.
+ */
+export function useXRGrabMove({ positionRef, setPosition, enabled }) {
+  const right = useXRInputSourceState("controller", "right");
+  const left = useXRInputSourceState("controller", "left");
+
+  const grabbing = useRef(null); // "left" | "right" | null
+  const needInit = useRef(false);
+  const last = useMemo(() => new THREE.Vector3(), []);
+  const cur = useMemo(() => new THREE.Vector3(), []);
+
+  useXRInputSourceEvent(
+    right?.inputSource,
+    "squeezestart",
+    () => {
+      grabbing.current = "right";
+      needInit.current = true;
+    },
+    [right?.inputSource]
+  );
+  useXRInputSourceEvent(
+    right?.inputSource,
+    "squeezeend",
+    () => {
+      if (grabbing.current === "right") grabbing.current = null;
+    },
+    [right?.inputSource]
+  );
+  useXRInputSourceEvent(
+    left?.inputSource,
+    "squeezestart",
+    () => {
+      grabbing.current = "left";
+      needInit.current = true;
+    },
+    [left?.inputSource]
+  );
+  useXRInputSourceEvent(
+    left?.inputSource,
+    "squeezeend",
+    () => {
+      if (grabbing.current === "left") grabbing.current = null;
+    },
+    [left?.inputSource]
+  );
+
+  useFrame(() => {
+    if (!enabled || !grabbing.current || !positionRef?.current) return;
+    const c = grabbing.current === "right" ? right : left;
+    const obj = c?.object;
+    if (!obj) return;
+    obj.getWorldPosition(cur);
+    if (needInit.current) {
+      last.copy(cur);
+      needInit.current = false;
+      return;
+    }
+    const dx = cur.x - last.x;
+    const dy = cur.y - last.y;
+    const dz = cur.z - last.z;
+    last.copy(cur);
+    if (dx === 0 && dy === 0 && dz === 0) return;
+    const p = positionRef.current;
+    const np = [p[0] + dx, p[1] + dy, p[2] + dz];
+    positionRef.current = np;
+    setPosition(np);
+  });
+}
+
+/**
+ * Thumbstick locomotion for AR human-scale mode. The headset owns the
+ * camera, so we can't move the camera directly; instead we translate
+ * the world group in the OPPOSITE direction, which reads as the user
+ * gliding through the block. Movement is relative to head yaw (push
+ * forward = walk where you're looking). No-op while disabled.
+ *
+ * Used only in human scale; the tabletop scale gesture is gated off in
+ * that mode so the two thumbstick behaviours never fight.
+ */
+export function useXRThumbstickLocomotion({
+  groupRef,
+  enabled,
+  speed = 6,
+}) {
+  const right = useXRInputSourceState("controller", "right");
+  const left = useXRInputSourceState("controller", "left");
+
+  const fwd = useMemo(() => new THREE.Vector3(), []);
+  const strafe = useMemo(() => new THREE.Vector3(), []);
+  const move = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame((state, delta) => {
+    if (!enabled || !groupRef?.current) return;
+    const stick =
+      right?.gamepad?.["xr-standard-thumbstick"] ||
+      left?.gamepad?.["xr-standard-thumbstick"];
+    let sx = stick?.xAxis ?? 0;
+    let sy = stick?.yAxis ?? 0;
+    if (Math.abs(sx) < THUMB_DEADZONE) sx = 0;
+    if (Math.abs(sy) < THUMB_DEADZONE) sy = 0;
+    if (sx === 0 && sy === 0) return;
+
+    const cam = state.camera;
+    cam.getWorldDirection(fwd);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 1e-6) return;
+    fwd.normalize();
+    strafe.crossVectors(fwd, cam.up).normalize();
+
+    const step = speed * Math.min(delta, 0.05);
+    // Stick yAxis is negative when pushed forward, so -sy = forward.
+    move.set(0, 0, 0);
+    move.addScaledVector(fwd, -sy * step);
+    move.addScaledVector(strafe, sx * step);
+
+    // Move the world opposite to the intended player displacement.
+    groupRef.current.position.addScaledVector(move, -1);
   });
 }
 
@@ -160,6 +311,64 @@ export function useXRTwoHandPinchScale({
       scaleRef.current = next;
       setScale(next);
     }
+  });
+}
+
+/**
+ * Physical-button shortcuts — the guaranteed escape hatch. Ray-pointer
+ * UI (the WebGL dashboard) can fail for session-specific reasons
+ * (controllers asleep, pointer not routed, panel out of reach); a real
+ * button press cannot. Poll B (right) / Y (left):
+ *
+ *   short press  → human scale: return to tabletop
+ *                  tabletop:    recenter the model in front of the user
+ *   hold ~1 s    → end the XR session entirely
+ *
+ * Never let an immersive session become a trap.
+ */
+export function useXRButtonShortcuts({
+  enabled,
+  isHuman,
+  onReturnTabletop,
+  onRecenter,
+  onExit,
+  holdMs = 900,
+}) {
+  const right = useXRInputSourceState("controller", "right");
+  const left = useXRInputSourceState("controller", "left");
+  const downAt = useRef(0);
+  const firedHold = useRef(false);
+
+  useFrame(() => {
+    if (!enabled) {
+      downAt.current = 0;
+      firedHold.current = false;
+      return;
+    }
+    const pressed =
+      right?.gamepad?.["b-button"]?.state === "pressed" ||
+      left?.gamepad?.["y-button"]?.state === "pressed";
+
+    if (pressed) {
+      if (!downAt.current) {
+        downAt.current = performance.now();
+        firedHold.current = false;
+      } else if (
+        !firedHold.current &&
+        performance.now() - downAt.current > holdMs
+      ) {
+        firedHold.current = true;
+        onExit?.();
+      }
+      return;
+    }
+
+    if (downAt.current && !firedHold.current) {
+      if (isHuman) onReturnTabletop?.();
+      else onRecenter?.();
+    }
+    downAt.current = 0;
+    firedHold.current = false;
   });
 }
 
@@ -313,7 +522,7 @@ export function HitTestReticle({ onPlace, visible = true }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.08, 0.1, 48]} />
         <meshBasicMaterial
-          color="#39d5ff"
+          color="#7c3aed"
           transparent
           opacity={0.85}
           side={THREE.DoubleSide}
@@ -322,7 +531,7 @@ export function HitTestReticle({ onPlace, visible = true }) {
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}>
         <circleGeometry args={[0.018, 24]} />
-        <meshBasicMaterial color="#39d5ff" depthTest={false} />
+        <meshBasicMaterial color="#7c3aed" depthTest={false} />
       </mesh>
     </group>
   );

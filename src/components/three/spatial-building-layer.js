@@ -34,6 +34,8 @@ function SpatialBuildingLayer({
   layerMode = "neutral",
   normalizer = null,
   clusterIds = null,
+  highlightIds = null,
+  preservedIds = null,
 }) {
   const meshRef = useRef();
 
@@ -101,7 +103,10 @@ function SpatialBuildingLayer({
         {
           layerMode,
           normalizer,
+          hasCluster: !!clusterIds,
           inCluster: clusterIds ? clusterIds.has(item.id) : false,
+          highlightSet: highlightIds,
+          preservedSet: preservedIds,
         }
       );
       mesh.setColorAt(index, tmpColor);
@@ -122,6 +127,8 @@ function SpatialBuildingLayer({
     layerMode,
     normalizer,
     clusterIds,
+    highlightIds,
+    preservedIds,
   ]);
 
   // Build the anchor position the scene uses to float a tooltip /

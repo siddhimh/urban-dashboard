@@ -41,7 +41,7 @@ function SelectionPanel({ record, onClear, selectedId }) {
 
   const boroughCode = record.borough;
   const boroughLabel = BOROUGH_NAMES[boroughCode] ?? boroughCode ?? "—";
-  const boroughColor = BOROUGH_PALETTE[boroughCode] ?? "#39d5ff";
+  const boroughColor = BOROUGH_PALETTE[boroughCode] ?? "#7c3aed";
 
   const baseFloors = Math.max(1, Math.round(+record.numfloors || 1));
   const currentProposal = proposedFloors ?? baseFloors;

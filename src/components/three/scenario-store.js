@@ -69,6 +69,12 @@ export function getProposal(id) {
   return state.get(id) ?? null;
 }
 
+// Snapshot of all active proposals (Map<id, { proposedFloors }>), for
+// non-React consumers like the assistant's impact answers.
+export function getProposals() {
+  return state;
+}
+
 export function useScenarioStore() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

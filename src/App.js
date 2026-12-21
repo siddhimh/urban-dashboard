@@ -1,19 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 import * as d3 from "d3";
 import SpatialTwinView from "./components/layout/spatial-twin-view";
+import BoroughLanding from "./components/layout/borough-landing";
+import { dispatch, useAppStore, boroughLabel } from "./state/app-store";
 import "./App.css";
-
-const FOCUS_BOROUGH = "MN";
-
-function normalizeBorough(value) {
-  if (!value) return "";
-  return String(value).trim().toLowerCase();
-}
 
 function App() {
   const base = process.env.PUBLIC_URL;
-  const [sampleData, setSampleData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data, dataReady, borough, boroughData } = useAppStore();
 
   useEffect(() => {
     d3.csv(`${base}/pluto_3d_sample.csv`)
@@ -46,27 +40,29 @@ function App() {
               Math.abs(d.longitude) > 1e-3
           );
 
-        setSampleData(cleaned);
-        setLoading(false);
+        dispatch(
+          { type: "DATA_LOADED", payload: { data: cleaned } },
+          { silent: true }
+        );
       })
       .catch((err) => {
         console.error("Failed to load spatial twin data:", err);
-        setLoading(false);
+        dispatch({ type: "DATA_LOADED", payload: { data: [] } }, { silent: true });
       });
   }, [base]);
 
-  const boroughData = useMemo(() => {
-    return sampleData.filter(
-      (d) => normalizeBorough(d.borough) === normalizeBorough(FOCUS_BOROUGH)
-    );
-  }, [sampleData]);
+  // Journey step 0: no borough chosen yet → landing screen. Deep links
+  // (?borough=MN) skip it via the store's initial state.
+  if (!borough) {
+    return <BoroughLanding data={data} loading={!dataReady} />;
+  }
 
-  if (loading) {
+  if (!dataReady) {
     return <div className="app-loading">Loading Levitating City Twin...</div>;
   }
 
   return (
-    <SpatialTwinView data={boroughData} focusBorough={FOCUS_BOROUGH} />
+    <SpatialTwinView data={boroughData} focusBorough={boroughLabel(borough)} />
   );
 }
 

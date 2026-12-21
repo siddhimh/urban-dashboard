@@ -90,18 +90,18 @@ export function HeightProbeOverlay({
     <group raycast={() => null}>
       <Line
         points={[lineData.base, lineData.top]}
-        color="#39d5ff"
+        color="#7c3aed"
         lineWidth={mode === "human" ? 3 : 2}
         transparent
-        opacity={0.85}
+        opacity={0.9}
       />
       <mesh position={lineData.top}>
         <sphereGeometry args={[mode === "human" ? 0.4 : 0.04, 16, 16]} />
-        <meshBasicMaterial color="#39d5ff" />
+        <meshBasicMaterial color="#7c3aed" />
       </mesh>
       <mesh position={lineData.base}>
         <sphereGeometry args={[mode === "human" ? 0.3 : 0.03, 16, 16]} />
-        <meshBasicMaterial color="#39d5ff" transparent opacity={0.7} />
+        <meshBasicMaterial color="#7c3aed" transparent opacity={0.7} />
       </mesh>
       <Text
         position={lineData.labelPos}
