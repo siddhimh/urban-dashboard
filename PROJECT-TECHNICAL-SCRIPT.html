@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Levitating City Twin — Technical Script</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 16mm 20mm 16mm;
+    @bottom-center { content: counter(page); }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: #1a2230;
+    font-size: 10.4pt;
+    line-height: 1.5;
+    margin: 0;
+  }
+  h1, h2, h3, h4 { color: #0b2740; line-height: 1.2; font-weight: 700; }
+  h1 { font-size: 26pt; margin: 0 0 4px; }
+  h2 {
+    font-size: 16.5pt;
+    margin: 26px 0 8px;
+    padding-bottom: 5px;
+    border-bottom: 2.5px solid #2c6f8b;
+    break-after: avoid;
+  }
+  h3 { font-size: 12.5pt; margin: 18px 0 5px; color: #1d4e63; break-after: avoid; }
+  h4 { font-size: 10.8pt; margin: 12px 0 3px; color: #2c6f8b; break-after: avoid; }
+  p { margin: 5px 0; }
+  ul, ol { margin: 5px 0 5px 0; padding-left: 20px; }
+  li { margin: 2px 0; }
+  code {
+    font-family: "Cascadia Code", "Consolas", monospace;
+    background: #eef3f7;
+    color: #b8004a;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 8.8pt;
+  }
+  pre {
+    background: #0d1b26;
+    color: #d8e6ef;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-family: "Cascadia Code", "Consolas", monospace;
+    font-size: 8.1pt;
+    line-height: 1.45;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    border-left: 3px solid #39d5ff;
+    break-inside: avoid;
+  }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0;
+    font-size: 8.9pt;
+    break-inside: auto;
+  }
+  th, td {
+    border: 1px solid #cdd9e2;
+    padding: 5px 7px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #1d4e63; color: #fff; font-weight: 600; }
+  tr:nth-child(even) td { background: #f3f7fa; }
+  .lead { font-size: 11pt; color: #3a4a5a; }
+  .tag {
+    display: inline-block;
+    background: #2c6f8b;
+    color: #fff;
+    font-size: 7.6pt;
+    font-weight: 700;
+    letter-spacing: .04em;
+    padding: 2px 8px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    vertical-align: middle;
+  }
+  .callout {
+    background: #eaf6fb;
+    border: 1px solid #b6dcea;
+    border-left: 4px solid #2c6f8b;
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin: 10px 0;
+    break-inside: avoid;
+  }
+  .callout.warn { background: #fff4e8; border-color: #f0c089; border-left-color: #d9822b; }
+  .callout.note { background: #f0f0f8; border-color: #c9c9e0; border-left-color: #6b6bb5; }
+  .muted { color: #647688; }
+  .small { font-size: 8.6pt; }
+  .flow {
+    font-family: "Cascadia Code", monospace;
+    font-size: 8.4pt;
+    background: #f3f7fa;
+    border: 1px dashed #9fbccb;
+    border-radius: 5px;
+    padding: 10px 12px;
+    white-space: pre;
+    overflow-x: auto;
+    break-inside: avoid;
+  }
+  .page-break { break-before: page; }
+  .cover {
+    height: 252mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: linear-gradient(150deg, #03111f 0%, #0b2740 55%, #1d4e63 100%);
+    color: #eaf6fb;
+    margin: -18mm -16mm 0 -16mm;
+    padding: 0 22mm;
+    break-after: page;
+  }
+  .cover h1 { color: #fff; font-size: 34pt; line-height: 1.08; }
+  .cover .sub { color: #9eeaff; font-size: 14pt; margin-top: 10px; font-weight: 500; }
+  .cover .kicker { color: #39d5ff; letter-spacing: .22em; text-transform: uppercase; font-size: 11pt; font-weight: 700; }
+  .cover .meta { margin-top: 40px; font-size: 10pt; color: #b8d4e2; line-height: 1.9; }
+  .cover .rule { width: 90px; height: 4px; background: #39d5ff; margin: 18px 0 22px; }
+  .toc ol { list-style: none; padding-left: 0; counter-reset: toc; }
+  .toc > ol > li {
+    counter-increment: toc;
+    padding: 4px 0;
+    border-bottom: 1px dotted #c5d2dc;
+    font-weight: 600;
+    color: #1d4e63;
+  }
+  .toc > ol > li::before { content: counter(toc) ".  "; color: #2c6f8b; }
+  .toc ol ol { padding-left: 22px; margin: 3px 0; }
+  .toc ol ol li { font-weight: 400; color: #44586a; font-size: 9.3pt; border: none; padding: 1px 0; }
+  .kvtable td:first-child { width: 32%; font-weight: 600; color: #1d4e63; }
+  .filetable td:first-child { font-family: "Cascadia Code", monospace; font-size: 8.2pt; color: #0b3a52; width: 30%; }
+  .legend-dot { display:inline-block; width:9px; height:9px; border-radius:50%; vertical-align:middle; margin-right:5px; }
+</style>
+</head>
+<body>
+
+<!-- ======================= COVER ======================= -->
+<section class="cover">
+  <div class="kicker">Technical Architecture &amp; Functionality Script</div>
+  <div class="rule"></div>
+  <h1>Levitating City Twin</h1>
+  <div class="sub">An Immersive WebXR / AR Urban Morphology Explorer for New York City</div>
+  <div class="meta">
+    Repository: <strong>nyc-urban-dashboard</strong> &nbsp;·&nbsp; v1.0.0<br>
+    Branch documented: <strong>spatial-twin-prototype</strong><br>
+    Stack: React 18 · React Three Fiber · Three.js · @react-three/xr · D3 v7<br>
+    Document: full-codebase walkthrough — tech stack, data, architecture &amp; flows<br>
+    Generated: 2026-06-04
+  </div>
+</section>
+
+<!-- ======================= TOC ======================= -->
+<section class="toc">
+<h2 style="border-color:#2c6f8b">Table of Contents</h2>
+<ol>
+  <li>Executive Summary
+    <ol><li>What the application is</li><li>The dashboard → spatial-twin pivot</li></ol>
+  </li>
+  <li>Technology Stack
+    <ol><li>Runtime &amp; libraries</li><li>External data services</li><li>Build &amp; tooling</li></ol>
+  </li>
+  <li>Data Layer
+    <ol><li>PLUTO building dataset (CSV)</li><li>NYC Building Footprints API</li><li>OpenStreetMap Overpass</li><li>Slippy-map basemap tiles</li></ol>
+  </li>
+  <li>Application Architecture
+    <ol><li>Module map</li><li>Bootstrap &amp; data load</li><li>State ownership</li><li>Component tree</li></ol>
+  </li>
+  <li>Core Utilities (pure logic)
+    <ol><li>projection.js</li><li>footprints.js</li><li>layer-stats.js</li><li>spatial-colors.js &amp; building-color.js</li></ol>
+  </li>
+  <li>The 3D Scene Engine
+    <ol><li>Canvas, lighting &amp; platform</li><li>Box layer &amp; footprint layer</li><li>Box→footprint streaming upgrade</li><li>Layer color modes</li></ol>
+  </li>
+  <li>Interaction Systems
+    <ol><li>Selection &amp; hover</li><li>Cluster radius brushing</li><li>Scenario massing (what-if)</li><li>Height Probe tool</li><li>Guided walkthrough</li></ol>
+  </li>
+  <li>Human-Scale Mode (signature feature)
+    <ol><li>Meter-true reprojection</li><li>Street map, labels &amp; minimap</li><li>Walk controls &amp; environment</li></ol>
+  </li>
+  <li>WebXR / Augmented Reality
+    <ol><li>Session lifecycle &amp; capability gating</li><li>Controller / hand gestures</li><li>Surface placement (hit-test)</li><li>In-headset WebGL UI</li></ol>
+  </li>
+  <li>End-to-End User Flows</li>
+  <li>Build, Configuration &amp; Deployment</li>
+  <li>File-by-File Reference</li>
+  <li>Known Constraints &amp; Design Decisions</li>
+</ol>
+</section>
+
+<!-- ======================= 1. EXEC SUMMARY ======================= -->
+<section class="page-break">
+<h2>1 · Executive Summary</h2>
+
+<h3>1.1 What the application is</h3>
+<p class="lead">The <strong>Levitating City Twin</strong> is a browser-based, WebXR-capable
+3D digital twin of a New York City borough (focused on <strong>Manhattan</strong>). It renders
+thousands of real NYC buildings — extruded from their <em>actual</em> footprint polygons — onto a
+floating tabletop platform that the user can orbit on desktop or place on a real surface in
+Augmented Reality on a Meta Quest headset.</p>
+
+<p>The experience is built around a single signature idea: a continuous <strong>scale transition</strong>
+from <em>city overview</em> down to <em>human eye level</em>. The user surveys the borough on a
+levitating plinth, brushes a cluster of nearby buildings, then presses <strong>“Enter Scale”</strong>
+to step <em>inside</em> that block at 1.7&nbsp;m eye height — walking real streets, reading real road
+names, and inspecting individual towers — all without ever leaving the single WebGL canvas or AR
+session.</p>
+
+<p>Supporting analytical features layer on top: metric color ramps (height / density), a Height
+Probe that ranks a building against the dataset, “what-if” scenario massing (raise a building's
+floor count and see the skyline impact as a ghost overlay), a guided tour of Manhattan landmarks,
+and a full in-headset 3D control panel.</p>
+
+<table class="kvtable">
+  <tr><td>Primary persona</td><td>Urban-planning / data-visualization audience exploring building morphology spatially</td></tr>
+  <tr><td>Headline metric</td><td>Renders up to 5,000 buildings per view from a 25,000-row PLUTO sample (815k+ in the full dataset)</td></tr>
+  <tr><td>Core novelty</td><td>One canvas, one XR session — seamless tabletop ↔ human-scale transition</td></tr>
+  <tr><td>Target hardware</td><td>Desktop browser (preview) + Meta Quest Browser over HTTPS (full AR)</td></tr>
+</table>
+
+<h3>1.2 The dashboard → spatial-twin pivot</h3>
+<p>The repository began life as the <strong>NYC Urban Morphology Dashboard</strong> — a React + D3
+information-visualization project (six coordinated 2D charts with cross-filtering) built for an NYU
+InfoVis course. The <code>README.md</code> and <code>docs/3D-EXTENSION-PLAN.md</code> still describe
+that origin. The project was then deliberately re-scoped (see
+<code>docs/spatial-twin-buildplan.md</code>): the entire 2D dashboard, charts, filter bars and
+Mapbox renderer were deleted, and the codebase rebuilt around a single tight system — the spatial
+twin. The current <code>spatial-twin-prototype</code> branch is that system.</p>
+
+<div class="callout note">
+<strong>Residual lineage in the code.</strong> A few artifacts of the dashboard era survive and are
+still consumed by the 3D view: the borough color palette and diverging interpolator in
+<code>src/colors.js</code>, the D3 color/quantile helpers in <code>building-color.js</code> and
+<code>layer-stats.js</code>, and the <code>Legend3D</code> / <code>App.css</code> styling. D3 is now
+used only as a small color + statistics helper, not for charting.
+</div>
+</section>
+
+<!-- ======================= 2. TECH STACK ======================= -->
+<section class="page-break">
+<h2>2 · Technology Stack</h2>
+
+<h3>2.1 Runtime &amp; libraries</h3>
+<table>
+  <tr><th>Package</th><th>Version</th><th>Role in this project</th></tr>
+  <tr><td><code>react</code> / <code>react-dom</code></td><td>^18.2.0</td><td>UI shell, component model, hooks-based state. Entry at <code>src/index.js</code> via <code>createRoot</code>.</td></tr>
+  <tr><td><code>@react-three/fiber</code></td><td>^8.17.10</td><td>Declarative React renderer for Three.js. The whole scene lives in one <code>&lt;Canvas&gt;</code>; hooks <code>useThree</code>, <code>useFrame</code> drive the render loop.</td></tr>
+  <tr><td><code>@react-three/drei</code></td><td>^9.120.3</td><td>Helpers: <code>OrbitControls</code>, <code>PointerLockControls</code>, <code>Text</code> (troika SDF text), <code>Html</code>, <code>Billboard</code>, <code>Line</code>.</td></tr>
+  <tr><td><code>@react-three/xr</code></td><td>^6.6.29</td><td>WebXR integration: <code>createXRStore</code>, <code>&lt;XR&gt;</code>, <code>useXR</code>, input-source hooks, <code>useXRHitTest</code>. Powers AR/VR sessions, controller &amp; hand input.</td></tr>
+  <tr><td><code>three</code></td><td>^0.184.0</td><td>Geometry, materials, extrusion (<code>ExtrudeGeometry</code>), <code>InstancedMesh</code>, <code>mergeGeometries</code>, PMREM environment, math.</td></tr>
+  <tr><td><code>d3</code></td><td>^7.9.0</td><td>Narrow use: <code>d3.csv</code> (load), <code>d3.quantile</code>/<code>d3.ascending</code> (stats), <code>d3.scaleSequential</code>/<code>d3.interpolateRgbBasis</code> (color ramps).</td></tr>
+</table>
+
+<h3>2.2 External data services (runtime fetches)</h3>
+<table>
+  <tr><th>Service</th><th>Endpoint</th><th>Purpose</th></tr>
+  <tr><td>NYC Open Data — Building Footprints</td><td><code>data.cityofnewyork.us/resource/5zhs-2jue.geojson</code></td><td>Real building polygon geometry + roof height, matched to each PLUTO point.</td></tr>
+  <tr><td>OpenStreetMap Overpass API</td><td><code>overpass-api.de/api/interpreter</code></td><td>Street centrelines + names for human-scale roads, labels &amp; minimap.</td></tr>
+  <tr><td>Mapbox Raster Tiles (optional)</td><td><code>api.mapbox.com/styles/.../dark-v11</code></td><td>Georeferenced street basemap ground (needs <code>REACT_APP_MAPBOX_TOKEN</code>).</td></tr>
+  <tr><td>Carto Basemaps (fallback)</td><td><code>basemaps.cartocdn.com/rastertiles/dark_all</code></td><td>Free, keyless, CORS-enabled dark basemap when no Mapbox token is set.</td></tr>
+</table>
+
+<h3>2.3 Build &amp; tooling</h3>
+<table class="kvtable">
+  <tr><td>Build system</td><td><code>react-scripts</code> 5.0.1 (Create React App) — <code>start</code>, <code>build</code></td></tr>
+  <tr><td>HTTPS dev server</td><td><code>start:https</code> via <code>cross-env HTTPS=true</code> — required because WebXR only exposes <code>navigator.xr</code> on secure origins</td></tr>
+  <tr><td>Deployment</td><td><code>gh-pages -d build</code> → GitHub Pages at <code>siddhimh.github.io/urban-dashboard</code> (<code>predeploy</code> runs the build)</td></tr>
+  <tr><td>Env vars</td><td><code>.env</code>: <code>GENERATE_SOURCEMAP</code>, <code>REACT_APP_MAPBOX_TOKEN</code></td></tr>
+  <tr><td>Browser support</td><td>browserslist: &gt;0.2%, not dead (production); latest Chrome/Firefox/Safari (dev)</td></tr>
+</table>
+
+<div class="callout warn">
+<strong>WebXR secure-origin requirement.</strong> The Quest browser loading an <code>http://10.x.x.x:3000</code>
+network URL will never expose <code>navigator.xr</code>, so the “Enter AR” button stays hidden. The app must
+be served over HTTPS (<code>npm run start:https</code>) or via the deployed GitHub Pages site for AR to appear.
+</div>
+</section>
+
+<!-- ======================= 3. DATA LAYER ======================= -->
+<section class="page-break">
+<h2>3 · Data Layer</h2>
+
+<h3>3.1 PLUTO building dataset — <code>public/pluto_3d_sample.csv</code></h3>
+<p>The single bundled data file. ~25,000 rows sampled from NYC's PLUTO (Property Land Use Tax lot
+Output) dataset. Loaded once at startup with <code>d3.csv</code>. Columns consumed by the app:</p>
+<table>
+  <tr><th>Column</th><th>Type</th><th>Used for</th></tr>
+  <tr><td><code>borough</code></td><td>code (MN/BX/SI/QN/BK)</td><td>Focus filter (app pins to <code>MN</code>) + borough color</td></tr>
+  <tr><td><code>latitude</code> / <code>longitude</code></td><td>float</td><td>Projection to 3D world coords; footprint matching</td></tr>
+  <tr><td><code>numfloors</code></td><td>int</td><td>Extrusion height, Height layer, Height Probe, scenario base</td></tr>
+  <tr><td><code>yearbuilt</code></td><td>int</td><td>Age metric, cluster median year</td></tr>
+  <tr><td><code>bldgarea</code></td><td>float (sqft)</td><td>Density layer, box footprint size</td></tr>
+  <tr><td><code>lotarea</code>, <code>unitstotal</code></td><td>float/int</td><td>Parsed &amp; retained on record</td></tr>
+  <tr><td><code>landuse</code></td><td>code 1–11</td><td>Cluster dominant land-use label</td></tr>
+  <tr><td><code>zonedist1</code>, <code>bldgclass</code></td><td>string</td><td>Selection panel detail</td></tr>
+  <tr><td><code>address</code></td><td>string</td><td>Tooltip / panel title</td></tr>
+  <tr><td><code>bbl</code> / <code>bin</code></td><td>id</td><td>Stable building identity (fallback to index)</td></tr>
+</table>
+
+<h4>Cleaning at load (App.js)</h4>
+<p>Each row is coerced to numbers (<code>+d.numfloors || 0</code> etc.) and then filtered to drop
+records without real coordinates:</p>
+<pre><code>.filter(d =&gt;
+  Number.isFinite(d.latitude) &amp;&amp; Number.isFinite(d.longitude) &amp;&amp;
+  Math.abs(d.latitude) &gt; 1e-3 &amp;&amp; Math.abs(d.longitude) &gt; 1e-3)</code></pre>
+<div class="callout">
+<strong>Why drop (0,0)?</strong> A single null-island <code>(0,0)</code> point would stretch the borough's
+bounding box to include the equator/prime meridian — collapsing the whole model into a single pixel
+on a planet-sized platform. The comment in <code>App.js</code> documents exactly this bug.
+</div>
+
+<h3>3.2 NYC Building Footprints API — <code>utils/footprints.js</code></h3>
+<p>PLUTO only gives a lat/lng point per building. To extrude the <em>true</em> city silhouette, the app
+fetches real polygon geometry from NYC Open Data's planimetric “BUILDING” dataset
+(<code>5zhs-2jue</code>) and matches each PLUTO record to the footprint it sits inside.</p>
+<table class="kvtable">
+  <tr><td>Query strategy</td><td>Batched spatial query — one <code>within_circle(the_geom, lat, lng, 45m) OR …</code> per chunk of 15 records (SoQL)</td></tr>
+  <tr><td>Concurrency</td><td>Max 6 parallel in-flight requests (polite to anonymous Socrata rate limits)</td></tr>
+  <tr><td>Matching</td><td>Client-side ray-casting <em>point-in-polygon</em>; falls back to nearest-centroid if no polygon contains the point</td></tr>
+  <tr><td>Caching</td><td>Two-level: in-memory <code>Map</code> (survives re-renders) + <code>sessionStorage</code> (survives reloads). A <code>MISS_SENTINEL</code> records “looked, nothing matched” so dead records aren't re-queried</td></tr>
+  <tr><td>Resilience</td><td>Per-batch failures are non-fatal &amp; <em>not</em> cached as misses — a later call retries. Unmatched records stay on the box renderer</td></tr>
+  <tr><td>Output</td><td><code>Map&lt;recordIndex, {geometry, heightRoof, groundElev, bin, baseBBL}&gt;</code></td></tr>
+</table>
+
+<h3>3.3 OpenStreetMap Overpass — streets &amp; names</h3>
+<p>Used by human-scale mode (<code>street-labels.js</code>, <code>street-minimap.js</code>). A single
+Overpass QL query fetches every <code>highway</code> way (with geometry) in the block's bbox:</p>
+<pre><code>[out:json][timeout:20];way["highway"](minLat,minLng,maxLat,maxLng);out geom;</code></pre>
+<p>Roads become flat ground ribbons + repeating billboarded street-name labels; the same data drives
+the head-locked overhead minimap. Degrades silently if Overpass is slow/unreachable.</p>
+
+<h3>3.4 Slippy-map basemap tiles — <code>street-map-ground.js</code></h3>
+<p>Lays real XYZ raster map tiles flat on the ground, georeferenced through the same meter
+projection so footprints land on their actual streets. Picks a zoom (14–18) so the block spans ~1.5
+tiles. Mapbox dark-v11 when a token is present, else Carto <code>dark_all</code>.</p>
+
+<div class="callout note">
+<strong>Network dependency note (from project memory).</strong> Missing streets/names on Quest are
+usually because the Overpass / tile hosts are unreachable from the headset's network — not a styling
+bug. The street network has both a raster-tile path and an Overpass vector path precisely for this
+redundancy.
+</div>
+</section>
+
+<!-- ======================= 4. ARCHITECTURE ======================= -->
+<section class="page-break">
+<h2>4 · Application Architecture</h2>
+
+<h3>4.1 Module map</h3>
+<div class="flow">src/
+├── index.js                      React root mount
+├── App.js                        Data load + clean + borough focus
+├── colors.js                     Borough palette + diverging interpolator (D3)
+├── App.css / components/layout/spatial-twin.css   DOM-overlay styling
+│
+├── utils/                        PURE logic (no React / no three imports*)
+│   ├── projection.js             geo → 3D world & meter projections
+│   ├── footprints.js             NYC Footprints fetch + match + cache
+│   ├── layer-stats.js            percentile stats per dataset
+│   ├── spatial-colors.js         building color resolution + metric ramps
+│   └── building-color.js         borough → hex; D3 metric scales
+│
+├── components/layout/
+│   └── spatial-twin-view.js      TOP-LEVEL shell: XR store, toolbars, panels
+│
+└── components/three/             the 3D world
+    ├── levitating-scene.js       Canvas + scene orchestration
+    ├── spatial-building-layer.js InstancedMesh box renderer (instant)
+    ├── footprint-building-layer.js  merged extruded real footprints
+    ├── cluster-controller.js     radius-brush cluster math + halo
+    ├── human-scale-mode.js       street-level walkable view
+    ├── street-map-ground.js / street-labels.js / street-minimap.js
+    ├── building-texture.js       procedural window facade
+    ├── scenario-store.js / scenario-ghost-layer.js   what-if massing
+    ├── xr-interactions.js        WebXR gesture hooks + hit-test
+    ├── xr-tools.js               Height Probe + tool picker
+    ├── ar-ui.js                  in-headset WebGL control panels
+    ├── guided-walkthrough.js / walkthrough-data.js
+    ├── building-tooltip.js / selection-panel.js
+    ├── cluster-summary-panel.js / layer-legend.js / legend-3d.js
+    └── camera-rig.js             (preset camera lerp helper)</div>
+<p class="small muted">* <code>spatial-colors.js</code> imports three for <code>THREE.Color</code> math, but stays render-agnostic.</p>
+
+<h3>4.2 Bootstrap &amp; data load</h3>
+<div class="flow">index.js → createRoot(#root).render(&lt;App/&gt;)
+   │
+App.js:  d3.csv(PUBLIC_URL/pluto_3d_sample.csv)
+   │        ├─ map: coerce numbers (yearbuilt, numfloors, bldgarea…)
+   │        └─ filter: keep only real lat/lng
+   │
+   ├─ boroughData = useMemo → rows where borough === "MN"
+   │
+   └─ render &lt;SpatialTwinView data={boroughData} focusBorough="MN" /&gt;
+              (a loading splash shows until the CSV resolves)</div>
+
+<h3>4.3 State ownership</h3>
+<p><code>SpatialTwinView</code> is the single source of truth for interaction state; the scene and panels
+are largely controlled children. Key state:</p>
+<table>
+  <tr><th>State</th><th>Owner</th><th>Meaning</th></tr>
+  <tr><td><code>selectedId</code> / <code>selectedRecord</code></td><td>SpatialTwinView</td><td>The inspected building</td></tr>
+  <tr><td><code>selectedCluster</code></td><td>SpatialTwinView</td><td>Active radius-brushed cluster (ids, records, summary)</td></tr>
+  <tr><td><code>viewMode</code></td><td>SpatialTwinView</td><td><code>"tabletop"</code> | <code>"human"</code></td></tr>
+  <tr><td><code>layerMode</code></td><td>SpatialTwinView</td><td><code>"neutral"</code> | <code>"height"</code> | <code>"density"</code></td></tr>
+  <tr><td><code>activeTool</code></td><td>SpatialTwinView</td><td><code>"none"</code> | <code>"heightProbe"</code></td></tr>
+  <tr><td><code>placementMode</code></td><td>SpatialTwinView</td><td>AR surface-placement toggle</td></tr>
+  <tr><td>AR transform (scale/position/rotation)</td><td>SceneContent (refs+state)</td><td>Live model transform driven by XR gestures</td></tr>
+  <tr><td><code>footprintsByIndex</code></td><td>SceneContent</td><td>Streamed footprint geometry map</td></tr>
+  <tr><td>scenario proposals</td><td><code>scenario-store.js</code></td><td>External store (useSyncExternalStore), keyed by building id</td></tr>
+  <tr><td>XR session mode</td><td><code>xrStore</code> (module scope)</td><td>Shared across renders, subscribed via <code>useXRMode</code></td></tr>
+</table>
+
+<h3>4.4 Component tree (render-time)</h3>
+<div class="flow">&lt;SpatialTwinView&gt;
+ ├ DOM toolbar (identity, Enter AR, View/Layer tabs)
+ ├ &lt;LevitatingCityScene xrStore …&gt;
+ │   └ &lt;Canvas&gt;&lt;XR store&gt;
+ │       └ &lt;SceneContent&gt;
+ │           ├ lights / fog / background
+ │           ├ BoroughTwin group (AR scale/pos/rot)
+ │           │   ├ BasePlatform · PlatformGrid · SceneLabels
+ │           │   ├ &lt;SpatialBuildingLayer&gt;   (boxes, not-yet-resolved)
+ │           │   ├ &lt;FootprintBuildingLayer&gt; (real extrusions)
+ │           │   ├ BuildingTooltip · PlatformHaloRing
+ │           │   ├ ClusterHalo · ClusterLabel
+ │           │   ├ HeightProbeOverlay · ScenarioGhostLayer
+ │           ├ &lt;HumanScaleMode&gt;  (when viewMode==="human")
+ │           ├ AR-only: HitTestReticle · ARDashboard · ARInfoCard
+ │           └ OrbitControls (desktop tabletop)
+ ├ DOM overlays (non-XR): LayerLegend · ToolPicker · GuidedWalkthrough
+ │                        SelectionPanel / ClusterSummaryPanel
+ └ AR banner (DOM, only shown pre-session)</div>
+</section>
+
+<!-- ======================= 5. CORE UTILITIES ======================= -->
+<section class="page-break">
+<h2>5 · Core Utilities</h2>
+
+<h3>5.1 projection.js — geography → 3D</h3>
+<p>Pure, render-agnostic coordinate math. Conventions: Three.js Y-up; longitude→x, latitude→−z (north
+toward −z); centered on the geographic centroid; aspect-preserving; longitude scaled by
+<code>cos(centerLat)</code> (equirectangular correction).</p>
+<table class="kvtable">
+  <tr><td><code>NYC_EXTENT</code></td><td>Stable fixed bbox for NYC so world coords stay invariant under filtering</td></tr>
+  <tr><td><code>getGeoExtent(data)</code></td><td>Min/max lng/lat + center of a dataset (null if no valid coords)</td></tr>
+  <tr><td><code>createProjection(extent, {worldSize})</code></td><td>Returns <code>(lng,lat)→{x,z}</code> fitting the extent into a <code>worldSize</code> box. Tabletop uses <code>worldSize=12</code></td></tr>
+  <tr><td><code>createMeterProjection(extent)</code></td><td>1:1 <em>real-meter</em> projection (111,320 m/deg lat, cos-lat for lng). Critical for human scale so a 45 m tower reads tall next to a 1.7 m viewer. Carries <code>metersWidth/metersDepth</code></td></tr>
+  <tr><td><code>derivePlatformSize(extent, worldSize)</code></td><td>Exact projected bbox → platform width/depth (no slack)</td></tr>
+</table>
+<div class="callout">The two projections are the heart of the scale transition: <strong>fixed-worldSize</strong>
+for the tabletop (everything squeezed onto a plinth) vs. <strong>true-meter</strong> for human scale
+(real proportions you can walk through).</div>
+
+<h3>5.2 footprints.js — fetch / match / cache</h3>
+<p>Covered in §3.2. Key exported functions: <code>fetchFootprintsForRecords(records, {signal, onProgress})</code>
+(async, concurrency-limited, abortable) and <code>getCachedFootprint(record)</code> (synchronous cache peek
+used to build the partial streaming map). Internals: <code>pointInPolygon</code>, <code>outerRings</code>,
+<code>matchRecordToFeature</code>, <code>toCacheEntry</code>.</p>
+
+<h3>5.3 layer-stats.js — percentile statistics</h3>
+<p>Single-pass summary per dataset for floors / area / year: <code>{min,max,p5,p50,p95,top5Threshold,sorted}</code>.
+The ascending <code>sorted</code> array powers <code>percentileRank(sorted, value)</code> — an O(log n)
+binary search that answers the Height Probe's “taller than N% of the dataset.” Built once via
+<code>useMemo</code>, recomputed only when data changes.</p>
+
+<h3>5.4 spatial-colors.js &amp; building-color.js — color resolution</h3>
+<p><code>building-color.js</code> adapts the borough palette and builds D3 sequential metric scales.
+<code>spatial-colors.js</code> is the per-building color authority used by every renderer:</p>
+<ul>
+  <li><strong>Fixed colors</strong>: hover <span class="legend-dot" style="background:#ff4f8b"></span><code>#ff4f8b</code>,
+      select <span class="legend-dot" style="background:#39d5ff"></span><code>#39d5ff</code>,
+      cluster <span class="legend-dot" style="background:#9af7c0"></span><code>#9af7c0</code>.</li>
+  <li><strong>Metric ramps</strong>: Height (cool→warm) and Density (purple→pink) as
+      <code>interpolateRgbBasis</code> ramps; Age reuses the diverging palette.</li>
+  <li><strong>buildMetricNormalizer(layerMode, stats)</strong>: maps a value to 0..1 over the
+      <code>p5..p95</code> range (so one outlier tower doesn't compress the ramp).</li>
+  <li><strong>resolveBuildingColor(...)</strong>: priority select → hover → metric/neutral, with a
+      top-5% saturation/brightness boost and a per-id hash nudge so rooftops aren't a flat color
+      sheet; cluster members are lerped 45% toward green.</li>
+</ul>
+</section>
+
+<!-- ======================= 6. 3D SCENE ENGINE ======================= -->
+<section class="page-break">
+<h2>6 · The 3D Scene Engine</h2>
+<p><code>levitating-scene.js</code> orchestrates everything inside the canvas. <code>LevitatingCityScene</code>
+is just the <code>&lt;Canvas&gt;</code> + optional <code>&lt;XR&gt;</code> wrapper; <code>SceneContent</code>
+holds all the session-aware logic (it must run inside <code>&lt;XR&gt;</code> so <code>useXR</code> works).</p>
+
+<h3>6.1 Canvas, lighting &amp; platform</h3>
+<table class="kvtable">
+  <tr><td>Camera</td><td>Perspective, fov 45, start <code>[6.5, 6, 11]</code>; ACES filmic tone mapping</td></tr>
+  <tr><td>Lighting (tabletop)</td><td>ambient + hemisphere + shadow-casting directional + cyan point light. Dropped in AR so passthrough shows</td></tr>
+  <tr><td><code>BasePlatform</code></td><td>Layered dark plinth + faint cyan glow slab sized to the borough bbox</td></tr>
+  <tr><td><code>PlatformGrid</code></td><td>Wireframe plane, divisions tuned to keep cells ~square</td></tr>
+  <tr><td><code>SceneLabels</code></td><td>troika <code>&lt;Text&gt;</code>: “MANHATTAN DIGITAL TWIN” + “BOROUGH → NEIGHBORHOOD → BUILDING”</td></tr>
+  <tr><td>Background/fog</td><td>Inky <code>#030711</code> + fog on desktop; both removed in AR</td></tr>
+  <tr><td><code>WORLD_SIZE</code></td><td>12 world units long axis; <code>SPATIAL_MAX_BUILDINGS</code>=5000</td></tr>
+</table>
+
+<h3>6.2 Box layer &amp; footprint layer</h3>
+<h4>SpatialBuildingLayer (instant baseline)</h4>
+<p>A single <code>InstancedMesh</code> of unit cubes (capacity 5000, never re-allocated). Each instance is
+positioned/scaled per record: height = <code>max(0.18, numfloors × 0.06)</code>, footprint from
+<code>sqrt(bldgarea)/320</code>. Per-instance color via <code>setColorAt</code>. Hover/select resolved
+through <code>event.instanceId</code>. <strong>Selection fires on <code>pointerdown</code>, not <code>click</code></strong>
+— in XR the ray shifts between press/release so <code>click</code> rarely lands on a small instance.</p>
+
+<h4>FootprintBuildingLayer (real geometry)</h4>
+<p>Builds one <strong>merged</strong> <code>BufferGeometry</code> from per-building
+<code>ExtrudeGeometry</code> of the actual footprint polygon (scaled ×5 around its centroid so sub-mm
+polygons read as blocks; holes/courtyards preserved). A custom <code>bblId</code> vertex attribute lets
+a raycast <code>face.a</code> map straight back to the record. Per-vertex coloring (with a height-based
+brightness lift) is split into its own effect so a layer-mode swap doesn't trigger a full re-extrude.
+Selection &amp; hover are sibling emissive overlay meshes sliced from the merged buffer.</p>
+
+<h3>6.3 The box → footprint streaming upgrade</h3>
+<div class="flow">data changes
+  └ effect: fetchFootprintsForRecords(data, {onProgress})
+       │  (throttled to 250ms) rebuild partial Map from cache
+       ▼
+  footprintsByIndex (Map&lt;index, {geometry,heightRoof}&gt;)
+       │
+  useMemo split:
+    ├ boxData          = records WITHOUT a resolved footprint  → box layer
+    └ footprintEntries = records WITH geometry                 → footprint layer</div>
+<p>The scene therefore shows a <em>gradual</em> flip: every building starts as an instant box and is
+individually upgraded to a real extruded polygon as its footprint resolves — never one jarring swap.</p>
+
+<h3>6.4 Layer color modes</h3>
+<p>Three modes selectable from the toolbar / AR panel. <code>buildMetricNormalizer</code> turns the active
+mode + dataset stats into a normalizer; both building layers consume it so box and footprint buildings
+stay color-consistent. The DOM <code>LayerLegend</code> renders the ramp + p5/p95 range (hidden in
+neutral and in AR).</p>
+<table>
+  <tr><th>Mode</th><th>Metric</th><th>Visual</th></tr>
+  <tr><td>Neutral</td><td>borough</td><td>Borough palette + per-id HSL nudge (default look)</td></tr>
+  <tr><td>Height</td><td><code>numfloors</code></td><td>Cool→warm ramp; tall clusters glow (top-5% boost)</td></tr>
+  <tr><td>Density</td><td><code>bldgarea</code></td><td>Purple→pink ramp</td></tr>
+</table>
+</section>
+
+<!-- ======================= 7. INTERACTION ======================= -->
+<section class="page-break">
+<h2>7 · Interaction Systems</h2>
+
+<h3>7.1 Selection &amp; hover</h3>
+<p>Both building layers emit a normalized <em>anchor</em> <code>{id, record, index, pos, base, footprint}</code>
+on hover/select. The scene tracks <code>hoveredAnchor</code> / <code>selectedAnchor</code> locally so the
+floating <code>BuildingTooltip</code> and <code>PlatformHaloRing</code> can be placed without round-tripping
+through the parent. Clearing happens via the panel “×”, the canvas <code>onPointerMissed</code>, or a data
+change.</p>
+
+<h3>7.2 Cluster radius brushing — cluster-controller.js</h3>
+<p>The mechanism for selecting “a neighborhood.” <code>buildCluster({data, project, centerRecord, radius})</code>
+walks the dataset once with a squared-distance test in world coords and returns ids/indices/records plus a
+rich <code>summary</code>:</p>
+<table class="kvtable">
+  <tr><td>count</td><td>buildings in radius</td></tr>
+  <tr><td>avgFloors / tallestFloors</td><td>height stats (+ the tallest record)</td></tr>
+  <tr><td>medianYear</td><td>median year built</td></tr>
+  <tr><td>densityScore</td><td>buildings per π·r², rescaled to a 0–100 readable number</td></tr>
+  <tr><td>dominantLanduseLabel</td><td>mode of land-use codes → human label (11 categories)</td></tr>
+</table>
+<p>Triggers: <strong>shift-click</strong> a building (desktop), the <strong>“Brush area”</strong> button (AR,
+no shift key), the radius slider / ± buttons (<code>recomputeCluster</code> keeps the same center), or a
+guided-walkthrough stop. Rendered by <code>ClusterHalo</code> (translucent disc + glowing edge ring) and
+<code>ClusterLabel</code> (troika text that survives AR).</p>
+
+<h3>7.3 Scenario massing (“what-if”) — scenario-store.js + scenario-ghost-layer.js</h3>
+<p>A hand-rolled external store (<code>useSyncExternalStore</code>) keyed by building id holds
+<code>{proposedFloors}</code> overrides — lifted out of React so many components subscribe without prop
+drilling and updates don't re-render the whole tree. The <code>SelectionPanel</code> ± buttons set a
+proposal (clamped 1–120).</p>
+<p><code>ScenarioGhostLayer</code> reads the store and, for each adjusted building, draws <strong>two</strong>
+extra meshes from the same footprint shape: a faint translucent <em>ghost</em> at the original height and a
+solid <em>proposed</em> mass at the new height, plus a floating “+N floors” label. Keys match between
+tabletop and human scale, so an adjustment persists across Enter Scale / Return.</p>
+
+<h3>7.4 Height Probe tool — xr-tools.js</h3>
+<p>Selectable from the tool picker (works on desktop and in XR via the same raycast pipeline).
+<code>HeightProbeOverlay</code> draws a vertical guide from base to roof of the selected building and a
+label: floors · ~meters (≈3 m/floor) · <em>“Taller than N% of the dataset”</em> from
+<code>percentileRank</code>. Sizing adapts between tabletop (world units) and human (meters). Other tools
+(Distance Ruler, Radius Brush, Sightline) are scaffolded in <code>TOOL_DEFS</code> but feature-flagged off.</p>
+
+<h3>7.5 Guided walkthrough — guided-walkthrough.js + walkthrough-data.js</h3>
+<p>A bottom DOM strip stepping through five curated Manhattan stops (Midtown tall cluster, Financial
+District density, West Village low-rise, Upper East Side scenario zone, Harlem older fabric). Each stop
+carries a <code>centerLngLat</code>, <code>radius</code>, recommended <code>layer</code>, blurb, and
+<code>allowEnterScale</code>. Advancing a stop auto-applies the layer mode, finds the nearest real building
+to seed a cluster, and pushes it into cluster state — a one-tap “fly to a curated view.”</p>
+</section>
+
+<!-- ======================= 8. HUMAN SCALE ======================= -->
+<section class="page-break">
+<h2>8 · Human-Scale Mode <span class="tag">Signature Feature</span></h2>
+<p><code>human-scale-mode.js</code> is the PDF/brief's headline interaction. When the user presses
+“Enter Scale,” the Canvas is <strong>not</strong> unmounted — this subtree mounts instead of the tabletop
+groups, so the transition is seamless and footprints/XR session are never reloaded.</p>
+
+<h3>8.1 Meter-true reprojection</h3>
+<p>The selected cluster's lng/lat bbox is reprojected through <code>createMeterProjection</code> (1:1 meters),
+then its footprint polygons are re-extruded at <strong>3 m per floor</strong> (min 6 m) with no inflation
+(<code>HUMAN_FOOTPRINT_SCALE = 1</code>). The viewer is dropped at <strong>1.7 m eye height</strong>. A 12-story
+building now reads as 36 m — correctly towering over the viewer. Buildings without a resolved footprint fall
+back to <code>bldgarea</code>-sized boxes so the block stays dense while streaming finishes.</p>
+<p>Geometry is merged with a <code>bblId</code> attribute for raycast selection, and per-vertex colors are
+baked <em>synchronously</em> (a deferred effect previously left the merged color buffer at zero → black
+buildings). Every building uses a shared <strong>unlit</strong> procedural window texture
+(<code>building-texture.js</code>) so facades never darken with angle/distance and always read as buildings.</p>
+
+<h3>8.2 Street map, labels &amp; minimap</h3>
+<table class="kvtable">
+  <tr><td><code>StreetMapGround</code></td><td>Georeferenced dark raster tiles laid flat (Mapbox or Carto)</td></tr>
+  <tr><td><code>StreetLabels</code></td><td>Overpass roads → flat asphalt ribbons w/ centre-line + repeating billboarded street-name labels every ~55 m</td></tr>
+  <tr><td><code>StreetMinimap</code></td><td>Head-locked overhead canvas HUD (north-up) with a “you are here” arrow + nearest-street banner, redrawn ~10 Hz</td></tr>
+</table>
+
+<h3>8.3 Walk controls &amp; sealed environment</h3>
+<ul>
+  <li><strong>Desktop</strong>: <code>PointerLockControls</code> (mouse look) + WASD/arrow <code>WalkControls</code>; camera locked to 1.7 m. <code>HumanCameraRig</code> aims at the tallest nearby tower on entry.</li>
+  <li><strong>AR</strong>: <code>useXRThumbstickLocomotion</code> slides a locomotion wrapper group opposite to intended motion (the headset owns the camera), so the user “glides” through the block beyond their real floor space. On entry the block is set back so the user starts in open space, not inside a wall.</li>
+  <li><strong>Enclosure</strong>: a gradient <code>SkyDome</code> (sized inside the XR far-clip), a follow-the-viewer <code>VRGround</code> asphalt plane (no walk-off edge), and a PMREM <code>SkyEnvironment</code> so reflective glass has something bright to mirror — turning AR passthrough into a VR-like street.</li>
+</ul>
+<p>A “You are here” floor disc + <em>“Inside cluster · N buildings”</em> label orient the user; hover/select
+rings mark the targeted building. The same <code>ScenarioGhostLayer</code> renders at meter scale.</p>
+</section>
+
+<!-- ======================= 9. WEBXR ======================= -->
+<section class="page-break">
+<h2>9 · WebXR / Augmented Reality</h2>
+
+<h3>9.1 Session lifecycle &amp; capability gating</h3>
+<p>A single module-scope <code>xrStore = createXRStore(...)</code> (stable across renders) configures a
+bright red laser ray + white cursor — the default ray is nearly invisible on Quest. Two hooks bridge XR
+state into React:</p>
+<ul>
+  <li><code>useXRMode()</code> — subscribes to <code>xrStore</code> to hide DOM overlays once a session is active.</li>
+  <li><code>useXRCapability()</code> — checks <code>isSecureContext</code> → <code>navigator.xr</code> →
+      <code>isSessionSupported("immersive-ar" / "immersive-vr")</code>, yielding
+      <code>checking / insecure / unsupported / ready</code>. Drives whether “Enter AR/VR” appears.</li>
+</ul>
+<p>On session start, the model's scale/position/rotation reset to defaults (a previously shrunk model would
+otherwise re-enter tiny and read as “AR is broken”).</p>
+
+<h3>9.2 Controller / hand gestures (xr-interactions.js)</h3>
+<table>
+  <tr><th>Hook</th><th>Input</th><th>Effect (tabletop)</th></tr>
+  <tr><td><code>useXRThumbstickScale</code></td><td>Right stick Y</td><td>Exponential resize of the whole city (0.06–0.22 × WORLD_SIZE)</td></tr>
+  <tr><td><code>useXRThumbstickRotate</code></td><td>Left stick</td><td>Yaw (turntable) + pitch tilt of the model</td></tr>
+  <tr><td><code>useXRGrabMove</code></td><td>Grip squeeze</td><td>Drag the floating city 1:1 by hand</td></tr>
+  <tr><td><code>useXRTwoHandPinchScale</code></td><td>Both hands pinch</td><td>Resize by inter-hand distance ratio (composes with thumbstick — same scale ref)</td></tr>
+  <tr><td><code>useXRThumbstickLocomotion</code></td><td>Either stick</td><td>(human scale only) walk the block, head-relative</td></tr>
+</table>
+<p>All hooks are no-ops when <code>enabled=false</code>, so they sit unconditionally in the tree and react to
+session start/end and view mode. Tabletop gestures and human-scale locomotion are mutually gated so two
+behaviors never fight over the same stick.</p>
+
+<h3>9.3 Surface placement (hit-test)</h3>
+<p><code>HitTestReticle</code> uses <code>useXRHitTest("viewer", ["plane","point"])</code> to project a ring on
+the nearest detected surface; the next <code>select</code> commits that pose and the scene re-anchors the
+city. A guard redirects the model in front of the viewer if the gaze hit-test resolves behind/beside them.
+A reliable <strong>“Recenter”</strong> button snaps the city ~0.6 m in front at tabletop height as an
+alternative to gaze placement.</p>
+
+<h3>9.4 In-headset WebGL UI (ar-ui.js)</h3>
+<div class="callout">
+<strong>Why WebGL, not DOM.</strong> An immersive WebXR session composites only the WebGL scene into the
+headset — drei <code>&lt;Html&gt;</code> / DOM overlays aren't reliably visible or ray-clickable. So every AR
+control is built from meshes + troika <code>&lt;Text&gt;</code>, which render in-session and receive
+controller/hand ray events through the same r3f pipeline as the buildings.
+</div>
+<ul>
+  <li><code>Button3D</code> — flat ray-clickable plane + label + border, hover-lit, fires on pointer-down.</li>
+  <li><code>ARDashboard</code> — the full control surface as one world-locked billboard: status line, layer
+      row, tool row, cluster radius ±, Recenter / Brush / Enter Scale / Return, Clear, Exit AR, and a “?”
+      controller-guide popover. Self-positions a fixed distance in front of the user once the head pose settles.</li>
+  <li><code>ARClusterPanel</code> — billboarded cluster stats + radius ± + Enter Scale.</li>
+  <li><code>ARInfoCard</code> — floating selected-building callout above the city (lift tracks model scale).</li>
+  <li><code>ARControllerGuide</code> — head-locked, mode-aware “which button does what” hint.</li>
+</ul>
+<p>A parallel DOM AR banner exists in <code>SpatialTwinView</code> for the brief pre-session window and for
+emulators; the <code>XRDebugHUD</code> (behind <code>debugXR</code>) shows live input state for diagnosing
+“nothing works in AR.”</p>
+</section>
+
+<!-- ======================= 10. USER FLOWS ======================= -->
+<section class="page-break">
+<h2>10 · End-to-End User Flows</h2>
+
+<h3>10.1 Desktop tabletop preview</h3>
+<div class="flow">Load → CSV streams → Manhattan plinth renders (boxes → footprints upgrade live)
+  drag = orbit · scroll = zoom
+  click building     → SelectionPanel (metadata + scenario ±)
+  shift+click        → cluster brush → ClusterSummaryPanel (+ radius slider)
+  Layer tab          → Height/Density recolor + legend
+  Tools: Height Probe→ click building → floors / ~m / percentile rank
+  Start Walkthrough  → step curated stops (auto layer + cluster)
+  Enter Scale        → human-scale street view (PointerLock + WASD)
+  Return to Tabletop → camera resets to overview pose</div>
+
+<h3>10.2 AR flow (Meta Quest, HTTPS)</h3>
+<div class="flow">Open HTTPS site in Quest Browser → capability=ready → "Enter AR"
+  Place: aim reticle at table/floor → trigger drops the city (or Recenter)
+  Resize: right stick / two-hand pinch   Move: grip drag   Tilt: left stick
+  Trigger a building → ARInfoCard + ARDashboard status
+  "Brush area" → cluster → "Enter Scale"
+  Human scale: thumbstick walks the full-size block; street names + minimap
+  Height Probe / scenario ghosting available in-block
+  Panel: Return → tabletop · Exit AR → end session</div>
+
+<h3>10.3 The scale-transition (conceptual spine)</h3>
+<div class="flow">CITY (tabletop, worldSize=12, 0.06 u/floor)
+        │  select / brush a cluster
+        ▼
+NEIGHBORHOOD (cluster halo + summary)
+        │  Enter Scale  → createMeterProjection, 3 m/floor, eye=1.7 m
+        ▼
+HUMAN (walk real streets, read names, inspect towers)
+   ⟲ Return — same canvas, same XR session throughout</div>
+
+<div class="callout">Every transition reuses one <code>&lt;Canvas&gt;</code> and (in AR) one XR session.
+That single-context design is what makes the borough→neighborhood→building zoom feel continuous rather
+than like loading separate screens.</div>
+</section>
+
+<!-- ======================= 11. BUILD / DEPLOY ======================= -->
+<section class="page-break">
+<h2>11 · Build, Configuration &amp; Deployment</h2>
+<table>
+  <tr><th>Command</th><th>What it does</th></tr>
+  <tr><td><code>npm start</code></td><td>CRA dev server at <code>http://localhost:3000</code> (desktop preview; localhost is a secure origin so WebXR emulators work)</td></tr>
+  <tr><td><code>npm run start:https</code></td><td>HTTPS dev server (<code>HTTPS=true PORT=3000</code>) — needed to test real AR on a Quest over the LAN</td></tr>
+  <tr><td><code>npm run build</code></td><td>Production bundle to <code>build/</code></td></tr>
+  <tr><td><code>npm run deploy</code></td><td><code>predeploy</code> builds, then <code>gh-pages -d build</code> publishes to GitHub Pages</td></tr>
+</table>
+<h3>Configuration</h3>
+<table class="kvtable">
+  <tr><td><code>REACT_APP_MAPBOX_TOKEN</code></td><td>Optional. Enables Mapbox dark basemap tiles; absent → Carto fallback</td></tr>
+  <tr><td><code>GENERATE_SOURCEMAP</code></td><td>Build sourcemap toggle</td></tr>
+  <tr><td><code>homepage</code> (package.json)</td><td><code>siddhimh.github.io/urban-dashboard</code> — sets <code>PUBLIC_URL</code> base for the CSV fetch &amp; assets</td></tr>
+  <tr><td><code>FOCUS_BOROUGH</code> (App.js)</td><td>Hard-pinned to <code>"MN"</code> (Manhattan)</td></tr>
+</table>
+<div class="callout warn">
+<strong>Deploy caveat (project memory).</strong> The GitHub Pages bundle can embed the Mapbox token; testing
+AR on Quest is best done via a local HTTPS server rather than relying on the public bundle.
+</div>
+</section>
+
+<!-- ======================= 12. FILE REFERENCE ======================= -->
+<section class="page-break">
+<h2>12 · File-by-File Reference</h2>
+<table class="filetable">
+  <tr><th>File</th><th>~LOC</th><th>Responsibility</th></tr>
+  <tr><td>index.js</td><td>5</td><td>Mount React root</td></tr>
+  <tr><td>App.js</td><td>73</td><td>Load + clean CSV, pin to Manhattan, render shell</td></tr>
+  <tr><td>colors.js</td><td>40</td><td>Borough palette, names, diverging interpolator (D3)</td></tr>
+  <tr><td>utils/projection.js</td><td>183</td><td>Geo→world &amp; geo→meter projections, platform sizing</td></tr>
+  <tr><td>utils/footprints.js</td><td>352</td><td>NYC Footprints fetch, point-in-polygon match, 2-level cache</td></tr>
+  <tr><td>utils/layer-stats.js</td><td>100</td><td>Per-dataset percentile stats + O(log n) rank</td></tr>
+  <tr><td>utils/spatial-colors.js</td><td>194</td><td>Building color resolution + metric normalizers/ramps</td></tr>
+  <tr><td>utils/building-color.js</td><td>142</td><td>Borough→hex, D3 metric color scales</td></tr>
+  <tr><td>layout/spatial-twin-view.js</td><td>646</td><td>Top shell: XR store, capability, toolbars, panels, AR banner</td></tr>
+  <tr><td>three/levitating-scene.js</td><td>813</td><td>Canvas + scene orchestration, AR transform, footprint streaming</td></tr>
+  <tr><td>three/spatial-building-layer.js</td><td>197</td><td>InstancedMesh box renderer (instant baseline)</td></tr>
+  <tr><td>three/footprint-building-layer.js</td><td>443</td><td>Merged extruded real footprints + selection/hover overlays</td></tr>
+  <tr><td>three/cluster-controller.js</td><td>273</td><td>Radius-brush cluster math, summary, halo + label</td></tr>
+  <tr><td>three/human-scale-mode.js</td><td>731</td><td>Meter-scale walkable street view + environment</td></tr>
+  <tr><td>three/street-map-ground.js</td><td>165</td><td>Georeferenced raster basemap tiles</td></tr>
+  <tr><td>three/street-labels.js</td><td>207</td><td>Overpass road ribbons + repeating name labels</td></tr>
+  <tr><td>three/street-minimap.js</td><td>186</td><td>Head-locked overhead minimap HUD</td></tr>
+  <tr><td>three/building-texture.js</td><td>50</td><td>Procedural window-grid facade texture</td></tr>
+  <tr><td>three/scenario-store.js</td><td>82</td><td>External store for proposed-floors overrides</td></tr>
+  <tr><td>three/scenario-ghost-layer.js</td><td>187</td><td>Ghost + proposed mass rendering, “+N floors” label</td></tr>
+  <tr><td>three/xr-interactions.js</td><td>480</td><td>WebXR gesture hooks, hit-test reticle, debug HUD</td></tr>
+  <tr><td>three/xr-tools.js</td><td>155</td><td>Height Probe overlay + tool picker</td></tr>
+  <tr><td>three/ar-ui.js</td><td>758</td><td>In-headset WebGL panels (dashboard, cluster, info card, guide)</td></tr>
+  <tr><td>three/guided-walkthrough.js</td><td>149</td><td>Curated-stop tour controller (DOM)</td></tr>
+  <tr><td>three/walkthrough-data.js</td><td>63</td><td>Five Manhattan landmark stops</td></tr>
+  <tr><td>three/building-tooltip.js</td><td>61</td><td>Hover tooltip (Html; transform mode for XR)</td></tr>
+  <tr><td>three/selection-panel.js</td><td>169</td><td>Selected-building card + scenario ± controls</td></tr>
+  <tr><td>three/cluster-summary-panel.js</td><td>97</td><td>Cluster stats card + radius slider (DOM)</td></tr>
+  <tr><td>three/layer-legend.js</td><td>61</td><td>Active metric ramp legend (DOM)</td></tr>
+  <tr><td>three/legend-3d.js</td><td>81</td><td>Borough color legend (DOM)</td></tr>
+  <tr><td>three/camera-rig.js</td><td>103</td><td>Preset camera lerp + OrbitControls helper</td></tr>
+</table>
+</section>
+
+<!-- ======================= 13. CONSTRAINTS ======================= -->
+<section class="page-break">
+<h2>13 · Known Constraints &amp; Design Decisions</h2>
+<table>
+  <tr><th>Decision / Constraint</th><th>Rationale</th></tr>
+  <tr><td>Select on <code>pointerdown</code>, never <code>click</code></td><td>In XR the controller ray drifts between trigger press/release; <code>click</code> rarely fires on small instances</td></tr>
+  <tr><td>All AR UI in WebGL (no DOM)</td><td>Immersive sessions composite only the WebGL scene; DOM overlays are invisible/unclickable in-headset</td></tr>
+  <tr><td>Two projections (world vs. meter)</td><td>Tabletop needs everything on a plinth; human scale needs true proportions to walk through</td></tr>
+  <tr><td>Box layer + footprint layer coexist</td><td>Boxes render instantly; footprints stream &amp; upgrade per-building so there's no blank wait or one big swap</td></tr>
+  <tr><td>Unlit facade texture in human scale</td><td>An unlit material can never go black with angle/distance and casts no shadow — every building always reads as a building</td></tr>
+  <tr><td>5,000-building cap per view</td><td>Performance ceiling for instancing + merged geometry on mobile XR GPUs</td></tr>
+  <tr><td>Footprint fetch throttled to 250 ms</td><td>Re-merging geometry on every batch (~334 for 5,000 records) would tank frame rate</td></tr>
+  <tr><td>External scenario store</td><td>Avoids prop drilling &amp; full-tree re-renders; ready for localStorage persistence</td></tr>
+  <tr><td>Single XR session across modes</td><td>Tabletop↔human transition stays seamless — no re-enter/re-place/re-load</td></tr>
+  <tr><td>Graceful network degradation</td><td>Footprints, Overpass roads &amp; basemap tiles all fail silently to fallbacks (boxes / no roads / Carto)</td></tr>
+  <tr><td>HTTPS mandatory for AR</td><td><code>navigator.xr</code> only exists on secure origins</td></tr>
+</table>
+
+<h3>Scaffolded / future work (present but inactive)</h3>
+<ul>
+  <li>Layer modes for <strong>Age</strong> and <strong>Land Use</strong> (ramps defined, not surfaced in the UI's mode list).</li>
+  <li>Tools: <strong>Distance Ruler</strong>, <strong>Radius Brush</strong>, <strong>Sightline</strong> — in <code>TOOL_DEFS</code>, flagged <code>available:false</code>.</li>
+  <li><code>camera-rig.js</code> preset-lerp helper retained from the dashboard era; the active scene uses inline <code>OrbitControls</code> + <code>TabletopCameraReset</code>.</li>
+</ul>
+
+<div class="callout note" style="margin-top:22px">
+<strong>End of document.</strong> This script reflects the <code>spatial-twin-prototype</code> branch as read
+directly from source. Every subsystem described — projection math, footprint streaming, cluster brushing,
+human-scale reprojection, scenario ghosting, and the full WebXR interaction layer — maps to the files listed
+in §12.
+</div>
+</section>
+
+</body>
+</html>
